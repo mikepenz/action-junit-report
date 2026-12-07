@@ -98,6 +98,59 @@ function lastClassSegment(className: string): string {
 }
 
 /**
+ * Finds all (non overlapping) occurrences of ` <non-space>*<name><anything>:<digits>` per line of the given output.
+ * Equivalent to a regular expression of the form ` [^ ]*name.*?:\d+`, but implemented with index based
+ * scanning to guarantee linear runtime for report controlled input (no polynomial backtracking).
+ */
+function findFileLineMatches(output: string, name: string): string[] {
+  const matches: string[] = []
+  if (!name) return matches
+  let lastEnd = 0
+  let from = 0
+  let lastSpace = -1 // closest space before the current occurrence (scanned forward, keeps the runtime linear)
+  let nextSpace = output.indexOf(' ')
+  while (from <= output.length) {
+    const idx = output.indexOf(name, from)
+    if (idx < 0) break
+    // `[^ ]*` may span line breaks, the leading space is simply the closest one before the name
+    while (nextSpace >= 0 && nextSpace < idx) {
+      lastSpace = nextSpace
+      nextSpace = output.indexOf(' ', nextSpace + 1)
+    }
+    const start = lastSpace
+    if (start < 0 || start < lastEnd) {
+      // no leading space for this occurrence, or it overlaps the previous match
+      from = idx + 1
+      continue
+    }
+    // lazily find the next `:<digits>` after the name, `.*?` does not span line breaks
+    const nameEnd = idx + name.length
+    let lineEnd = output.indexOf('\n', nameEnd)
+    if (lineEnd < 0) lineEnd = output.length
+    let end = -1
+    let colon = output.indexOf(':', nameEnd)
+    while (colon >= 0 && colon < lineEnd) {
+      let digitEnd = colon + 1
+      while (digitEnd < output.length && output.charCodeAt(digitEnd) >= 48 && output.charCodeAt(digitEnd) <= 57)
+        digitEnd++
+      if (digitEnd > colon + 1) {
+        end = digitEnd
+        break
+      }
+      colon = output.indexOf(':', colon + 1)
+    }
+    if (end < 0) {
+      from = lineEnd + 1 // nothing on the rest of this line can match
+      continue
+    }
+    matches.push(output.slice(start, end))
+    lastEnd = end
+    from = end
+  }
+  return matches
+}
+
+/**
  * Copyright 2020 ScaCap
  * https://github.com/ScaCap/action-surefire-report/blob/master/utils.js#L6
  *
@@ -117,10 +170,10 @@ export async function resolveFileAndLine(
       return {fileName, line: lineNumber}
     }
 
-    const escapedFileName = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('::', '/') // Rust test output contains colons between package names - See: https://github.com/mikepenz/action-junit-report/pull/359
+    const searchName = fileName.replace('::', '/') // Rust test output contains colons between package names - See: https://github.com/mikepenz/action-junit-report/pull/359
 
-    const matches = output.match(new RegExp(` [^ ]*${escapedFileName}.*?:\\d+`, 'g'))
-    if (!matches) return {fileName, line: lineNumber || 1}
+    const matches = findFileLineMatches(output, searchName)
+    if (!matches.length) return {fileName, line: lineNumber || 1}
 
     const [lastItem] = matches.slice(-1)
     const lineTokens = lastItem.split(':')
@@ -165,6 +218,21 @@ function safeParseInt(line: string | null): number | null {
 const resolvePathCache: {[key: string]: string} = {}
 
 /**
+ * The source name originates from the (untrusted) report, and is embedded into a glob pattern.
+ * Reject anything that could escape the workspace.
+ */
+function isSafeSourceName(name: string): boolean {
+  if (!name || name.includes('\0')) return false
+  if (name.startsWith('/') || name.startsWith('\\') || /^[a-zA-Z]:/.test(name)) return false
+  return !name.split(/[/\\]/).some(segment => segment === '..')
+}
+
+/** Escapes all glob metacharacters (wildcards, braces, extglob, classes) so the name is matched literally. */
+function escapeGlob(name: string): string {
+  return name.replace(/[\\*?[\]{}()!+@|]/g, '\\$&')
+}
+
+/**
  * Resolves the path of a given file, optionally following symbolic links.
  *
  * @param {string} workspace - The optional workspace directory.
@@ -195,13 +263,21 @@ export async function resolvePath(
   const normalizedFilename = fileName.replace(/^\.\//, '') // strip relative prefix (./)
   // a nested JVM class (`Outer$Inner`, e.g. a JUnit 5 `@Nested` test) is declared in the file of its outermost class
   const sourceName = normalizedFilename.replace(/^([^/.$]+)\$[^/.]*$/, '$1')
-  const globPattern = `${workspacePath}**/${sourceName}.*`
+  if (!isSafeSourceName(sourceName)) {
+    core.debug(`Refusing to resolve unsafe source name: ${JSON.stringify(sourceName)}`)
+    resolvePathCache[fileName] = normalizedFilename
+    return normalizedFilename
+  }
+  const globPattern = `${workspacePath}**/${escapeGlob(sourceName)}.*`
   const results = await glob(globPattern, {
     follow: followSymlink
   })
+  const searchRoot = pathHelper.resolve(workspacePath || '.')
 
   for (const result of results) {
     const absolutePath = pathHelper.resolve(result)
+    // never resolve to files outside of the workspace
+    if (absolutePath !== searchRoot && !absolutePath.startsWith(searchRoot + pathHelper.sep)) continue
     core.debug(`Matched file: ${absolutePath}`)
 
     const found = excludeSources.find(v => absolutePath.includes(v))
@@ -246,6 +322,11 @@ export async function parseFile(
 ): Promise<ActualTestResult | undefined> {
   core.debug(`Parsing file ${file}`)
 
+  if (!followSymlink && fs.lstatSync(file).isSymbolicLink()) {
+    core.warning(`⚠️ Skipping symbolic link report file (${file}). Enable 'follow_symlink' to parse it.`)
+    return undefined
+  }
+
   const data: string = fs.readFileSync(file, 'utf8')
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -255,8 +336,12 @@ export async function parseFile(
     // including the whitespace between the sections (otherwise sections separated by a newline would be glued together)
     report = JSON.parse(parser.xml2json(data, {compact: true, cdataKey: '_text', captureSpacesBetweenElements: true}))
   } catch (error) {
-    core.error(`⚠️ Failed to parse file (${file}) with error ${error}`)
-    if (failOnParseError) throw Error(`⚠️ Failed to parse file (${file}) with error ${error}`)
+    // do not echo (potentially report controlled) parser output beyond a short single line
+    const reason = String(error instanceof Error ? error.message : error)
+      .split('\n', 1)[0]
+      .slice(0, 120)
+    core.error(`⚠️ Failed to parse file (${file}) with error ${reason}`)
+    if (failOnParseError) throw Error(`⚠️ Failed to parse file (${file}) with error ${reason}`)
     return undefined
   }
 
@@ -637,7 +722,8 @@ async function createTestCaseAnnotation(
   resolvedPath = testFilesPrefix ? pathHelper.join(testFilesPrefix, resolvedPath) : resolvedPath
 
   const testTimeString = testTime > 0 ? ` ${testTime}s` : ''
-  core.info(`${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`)
+  // prefix, as the content is report controlled and must never start a line (workflow command injection)
+  core.info(`   🧪 - ${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`)
 
   return {
     path: resolvedPath,

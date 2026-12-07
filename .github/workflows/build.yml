@@ -22,7 +22,7 @@ jobs:
           node-version: '24'
       - name: Install NPM
         run: |
-          npm ci
+          npm ci --ignore-scripts
       - name: Audit NPM
         run: |
           npm audit --audit-level=high
@@ -30,7 +30,8 @@ jobs:
         run: |
           npm run all
 
-  commit-dist:
+  # Builds dist from the (untrusted) PR code: read-only token, no secrets, nothing is pushed from here
+  build-dist:
     needs: build
     if: |
       github.event_name == 'pull_request' &&
@@ -39,26 +40,59 @@ jobs:
       (github.actor == github.repository_owner || github.actor == 'renovate-mike[bot]')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
         with:
           node-version: 24.x
-      - run: npm ci && npm run build && npm run package
+      - run: npm ci --ignore-scripts && npm run build && npm run package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Never executes PR code: only copies the built artifact, commits and pushes it
+  commit-dist:
+    needs: build-dist
+    if: |
+      github.event_name == 'pull_request' &&
+      startsWith(github.head_ref, 'renovate/') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.actor == github.repository_owner || github.actor == 'renovate-mike[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read # download the dist artifact of this run
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Download built dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh run download "$RUN_ID" --repo "$REPOSITORY" --name dist --dir "$RUNNER_TEMP/dist"
       - name: Commit rebuilt dist
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPOSITORY: ${{ github.repository }}
           RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
         run: |
+          rm -rf dist
+          cp -R "$RUNNER_TEMP/dist" dist
           git config user.name "Mike Penz"
           git config user.email "opensource-bot@mikepenz.dev"
           git add dist/
           git diff --staged --quiet || git commit -m "chore: rebuild dist for renovate"
+          # fails (non fast-forward) if the branch moved since the build, so the pushed dist always matches the built sources
           git push "https://x-access-token:${RENOVATE_TOKEN}@github.com/${REPOSITORY}.git" "HEAD:refs/heads/${HEAD_REF}"
 
   test:
@@ -175,7 +209,7 @@ jobs:
           node-version: '24'
 
       - name: Build
-        run: npm ci && npm audit --audit-level=high && npm run build && npm run package
+        run: npm ci --ignore-scripts && npm audit --audit-level=high && npm run build && npm run package
 
       - name: "Build Changelog"
         id: github_release
