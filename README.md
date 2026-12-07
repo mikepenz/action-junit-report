@@ -57,6 +57,8 @@ permissions:
   pull-requests: write # only required if `comment: true` was enabled
 ```
 
+Grant only these permissions (and `contents: read` if you also check out code); the action needs no other token scopes. Set `permissions` at the job level so other jobs keep the least privilege.
+
 **3.** Optionally read the counts back out — see [Action outputs](#action-outputs):
 
 ```yml

@@ -60657,12 +60657,6 @@ minimatch.unescape = unescape_unescape;
 //# sourceMappingURL=index.js.map
 // EXTERNAL MODULE: external "node:url"
 var external_node_url_ = __nccwpck_require__(3136);
-// EXTERNAL MODULE: external "node:diagnostics_channel"
-var external_node_diagnostics_channel_ = __nccwpck_require__(3053);
-;// CONCATENATED MODULE: ./node_modules/lru-cache/dist/esm/node/index.min.js
-var S=(0,external_node_diagnostics_channel_.channel)("lru-cache:metrics"),W=(0,external_node_diagnostics_channel_.tracingChannel)("lru-cache");var L=typeof performance=="object"&&performance&&typeof performance.now=="function"?performance:Date;var R=()=>S.hasSubscribers||W.hasSubscribers,U=new Set,M=typeof process=="object"&&process?process:{},k=(d,e,t,i)=>{typeof M.emitWarning=="function"?M.emitWarning(d,e,t,i):console.error(`[${t}] ${e}: ${d}`)},H=d=>!U.has(d);var T=d=>!!d&&d===Math.floor(d)&&d>0&&isFinite(d),j=d=>T(d)?d<=Math.pow(2,8)?Uint8Array:d<=Math.pow(2,16)?Uint16Array:d<=Math.pow(2,32)?Uint32Array:d<=Number.MAX_SAFE_INTEGER?O:null:null,O=class extends Array{constructor(e){super(e),this.fill(0)}},x=class d{heap;length;static#o=!1;static create(e){let t=j(e);if(!t)return[];d.#o=!0;let i=new d(e,t);return d.#o=!1,i}constructor(e,t){if(!d.#o)throw new TypeError("instantiate Stack using Stack.create(n)");this.heap=new t(e),this.length=0}push(e){this.heap[this.length++]=e}pop(){return this.heap[--this.length]}},I=class d{#o;#c;#S;#O;#w;#M;#I;#m;get perf(){return this.#m}ttl;ttlResolution;ttlAutopurge;updateAgeOnGet;updateAgeOnHas;allowStale;noDisposeOnSet;noUpdateTTL;maxEntrySize;sizeCalculation;noDeleteOnFetchRejection;noDeleteOnStaleGet;allowStaleOnFetchAbort;allowStaleOnFetchRejection;ignoreFetchAbort;backgroundFetchSize;#n;#b;#s;#i;#t;#l;#u;#a;#h;#y;#r;#_;#F;#d;#g;#T;#U;#f;#D;static unsafeExposeInternals(e){return{starts:e.#F,ttls:e.#d,autopurgeTimers:e.#g,sizes:e.#_,keyMap:e.#s,keyList:e.#i,valList:e.#t,next:e.#l,prev:e.#u,get head(){return e.#a},get tail(){return e.#h},free:e.#y,isBackgroundFetch:t=>e.#e(t),backgroundFetch:(t,i,s,n)=>e.#P(t,i,s,n),moveToTail:t=>e.#L(t),indexes:t=>e.#A(t),rindexes:t=>e.#z(t),isStale:t=>e.#p(t)}}get max(){return this.#o}get maxSize(){return this.#c}get calculatedSize(){return this.#b}get size(){return this.#n}get fetchMethod(){return this.#M}get memoMethod(){return this.#I}get dispose(){return this.#S}get onInsert(){return this.#O}get disposeAfter(){return this.#w}constructor(e){let{max:t=0,ttl:i,ttlResolution:s=1,ttlAutopurge:n,updateAgeOnGet:o,updateAgeOnHas:l,allowStale:h,dispose:r,onInsert:c,disposeAfter:m,noDisposeOnSet:_,noUpdateTTL:u,maxSize:g=0,maxEntrySize:f=0,sizeCalculation:y,fetchMethod:a,memoMethod:w,noDeleteOnFetchRejection:F,noDeleteOnStaleGet:b,allowStaleOnFetchRejection:p,allowStaleOnFetchAbort:A,ignoreFetchAbort:z,backgroundFetchSize:C=1,perf:E}=e;if(this.backgroundFetchSize=C,E!==void 0&&typeof E?.now!="function")throw new TypeError("perf option must have a now() method if specified");if(this.#m=E??L,t!==0&&!T(t))throw new TypeError("max option must be a nonnegative integer");let v=t?j(t):Array;if(!v)throw new Error("invalid max value: "+t);if(this.#o=t,this.#c=g,this.maxEntrySize=f||this.#c,this.sizeCalculation=y,this.sizeCalculation){if(!this.#c&&!this.maxEntrySize)throw new TypeError("cannot set sizeCalculation without setting maxSize or maxEntrySize");if(typeof this.sizeCalculation!="function")throw new TypeError("sizeCalculation set to non-function")}if(w!==void 0&&typeof w!="function")throw new TypeError("memoMethod must be a function if defined");if(this.#I=w,a!==void 0&&typeof a!="function")throw new TypeError("fetchMethod must be a function if specified");if(this.#M=a,this.#U=!!a,this.#s=new Map,this.#i=Array.from({length:t}).fill(void 0),this.#t=Array.from({length:t}).fill(void 0),this.#l=new v(t),this.#u=new v(t),this.#a=0,this.#h=0,this.#y=x.create(t),this.#n=0,this.#b=0,typeof r=="function"&&(this.#S=r),typeof c=="function"&&(this.#O=c),typeof m=="function"?(this.#w=m,this.#r=[]):(this.#w=void 0,this.#r=void 0),this.#T=!!this.#S,this.#D=!!this.#O,this.#f=!!this.#w,this.noDisposeOnSet=!!_,this.noUpdateTTL=!!u,this.noDeleteOnFetchRejection=!!F,this.allowStaleOnFetchRejection=!!p,this.allowStaleOnFetchAbort=!!A,this.ignoreFetchAbort=!!z,this.maxEntrySize!==0){if(this.#c!==0&&!T(this.#c))throw new TypeError("maxSize must be a positive integer if specified");if(!T(this.maxEntrySize))throw new TypeError("maxEntrySize must be a positive integer if specified");this.#X()}if(this.allowStale=!!h,this.noDeleteOnStaleGet=!!b,this.updateAgeOnGet=!!o,this.updateAgeOnHas=!!l,this.ttlResolution=T(s)||s===0?s:1,this.ttlAutopurge=!!n,this.ttl=i||0,this.ttl){if(!T(this.ttl))throw new TypeError("ttl must be a positive integer if specified");this.#k()}if(this.#o===0&&this.ttl===0&&this.#c===0)throw new TypeError("At least one of max, maxSize, or ttl is required");if(!this.ttlAutopurge&&!this.#o&&!this.#c){let D="LRU_CACHE_UNBOUNDED";H(D)&&(U.add(D),k("TTL caching without ttlAutopurge, max, or maxSize can result in unbounded memory consumption.","UnboundedCacheWarning",D,d))}}getRemainingTTL(e){return this.#s.has(e)?1/0:0}#k(){let e=new O(this.#o),t=new O(this.#o);this.#d=e,this.#F=t;let i=this.ttlAutopurge?Array.from({length:this.#o}):void 0;this.#g=i,this.#H=(h,r,c=this.#m.now())=>{t[h]=r!==0?c:0,e[h]=r,s(h,r)},this.#R=h=>{t[h]=e[h]!==0?this.#m.now():0,s(h,e[h])};let s=this.ttlAutopurge?(h,r)=>{if(i?.[h]&&(clearTimeout(i[h]),i[h]=void 0),r&&r!==0&&i){let c=setTimeout(()=>{this.#p(h)?(this.#E(this.#i[h],"expire"),i[h]=void 0):s(h,l(h))},r+1);c.unref&&c.unref(),i[h]=c}}:()=>{};this.#v=(h,r)=>{if(e[r]){let c=e[r],m=t[r];if(!c||!m)return;h.ttl=c,h.start=m,h.now=n||o();let _=h.now-m;h.remainingTTL=c-_}};let n=0,o=()=>{let h=this.#m.now();if(this.ttlResolution>0){n=h;let r=setTimeout(()=>n=0,this.ttlResolution);r.unref&&r.unref()}return h};this.getRemainingTTL=h=>{let r=this.#s.get(h);return r===void 0?0:l(r)};let l=h=>{let r=e[h],c=t[h];if(!r||!c)return 1/0;let m=(n||o())-c;return r-m};this.#p=h=>{let r=t[h],c=e[h];return!!c&&!!r&&(n||o())-r>c}}#R=()=>{};#v=()=>{};#H=()=>{};#p=()=>!1;#X(){let e=new O(this.#o);this.#b=0,this.#_=e,this.#x=t=>{this.#b-=e[t],e[t]=0},this.#N=(t,i,s,n)=>{if(!T(s)){if(this.#e(i))return this.backgroundFetchSize;if(n){if(typeof n!="function")throw new TypeError("sizeCalculation must be a function");if(s=n(i,t),!T(s))throw new TypeError("sizeCalculation return invalid (expect positive integer)")}else throw new TypeError("invalid size value (must be positive integer). When maxSize or maxEntrySize is used, sizeCalculation or size must be set.")}return s},this.#j=(t,i,s)=>{if(e[t]=i,this.#c){let n=this.#c-e[t];for(;this.#b>n;)this.#G(!0)}this.#b+=e[t],s&&(s.entrySize=i,s.totalCalculatedSize=this.#b)}}#x=e=>{};#j=(e,t,i)=>{};#N=(e,t,i,s)=>{if(i||s)throw new TypeError("cannot set size without setting maxSize or maxEntrySize on cache");return 0};*#A({allowStale:e=this.allowStale}={}){if(this.#n)for(let t=this.#h;this.#V(t)&&((e||!this.#p(t))&&(yield t),t!==this.#a);)t=this.#u[t]}*#z({allowStale:e=this.allowStale}={}){if(this.#n)for(let t=this.#a;this.#V(t)&&((e||!this.#p(t))&&(yield t),t!==this.#h);)t=this.#l[t]}#V(e){return e!==void 0&&this.#s.get(this.#i[e])===e}*entries(){for(let e of this.#A())this.#t[e]!==void 0&&this.#i[e]!==void 0&&!this.#e(this.#t[e])&&(yield[this.#i[e],this.#t[e]])}*rentries(){for(let e of this.#z())this.#t[e]!==void 0&&this.#i[e]!==void 0&&!this.#e(this.#t[e])&&(yield[this.#i[e],this.#t[e]])}*keys(){for(let e of this.#A()){let t=this.#i[e];t!==void 0&&!this.#e(this.#t[e])&&(yield t)}}*rkeys(){for(let e of this.#z()){let t=this.#i[e];t!==void 0&&!this.#e(this.#t[e])&&(yield t)}}*values(){for(let e of this.#A())this.#t[e]!==void 0&&!this.#e(this.#t[e])&&(yield this.#t[e])}*rvalues(){for(let e of this.#z())this.#t[e]!==void 0&&!this.#e(this.#t[e])&&(yield this.#t[e])}[Symbol.iterator](){return this.entries()}[Symbol.toStringTag]="LRUCache";find(e,t={}){for(let i of this.#A()){let s=this.#t[i],n=this.#e(s)?s.__staleWhileFetching:s;if(n!==void 0&&e(n,this.#i[i],this))return this.#C(this.#i[i],t)}}forEach(e,t=this){for(let i of this.#A()){let s=this.#t[i],n=this.#e(s)?s.__staleWhileFetching:s;n!==void 0&&e.call(t,n,this.#i[i],this)}}rforEach(e,t=this){for(let i of this.#z()){let s=this.#t[i],n=this.#e(s)?s.__staleWhileFetching:s;n!==void 0&&e.call(t,n,this.#i[i],this)}}purgeStale(){let e=!1;for(let t of this.#z({allowStale:!0}))this.#p(t)&&(this.#E(this.#i[t],"expire"),e=!0);return e}info(e){let t=this.#s.get(e);if(t===void 0)return;let i=this.#t[t],s=this.#e(i)?i.__staleWhileFetching:i;if(s===void 0)return;let n={value:s};if(this.#d&&this.#F){let o=this.#d[t],l=this.#F[t];if(o&&l){let h=o-(this.#m.now()-l);n.ttl=h,n.start=Date.now()}}return this.#_&&(n.size=this.#_[t]),n}dump(){let e=[];for(let t of this.#A({allowStale:!0})){let i=this.#i[t],s=this.#t[t],n=this.#e(s)?s.__staleWhileFetching:s;if(n===void 0||i===void 0)continue;let o={value:n};if(this.#d&&this.#F){o.ttl=this.#d[t];let l=this.#m.now()-this.#F[t];o.start=Math.floor(Date.now()-l)}this.#_&&(o.size=this.#_[t]),e.unshift([i,o])}return e}load(e){this.clear();for(let[t,i]of e){if(i.start){let s=Date.now()-i.start;i.start=this.#m.now()-s}this.#W(t,i.value,i)}}set(e,t,i={}){let{status:s=S.hasSubscribers?{}:void 0}=i;i.status=s,s&&(s.op="set",s.key=e,t!==void 0&&(s.value=t),s.cache=this);let n=this.#W(e,t,i);return s&&S.hasSubscribers&&S.publish(s),n}#W(e,t,i,s){let{ttl:n=this.ttl,start:o,noDisposeOnSet:l=this.noDisposeOnSet,sizeCalculation:h=this.sizeCalculation,status:r}=i,c=this.#e(t);if(t===void 0)return r&&(r.set="deleted"),this.delete(e),this;let{noUpdateTTL:m=this.noUpdateTTL}=i;r&&!c&&(r.value=t);let _=this.#N(e,t,i.size||0,h,r);if(this.maxEntrySize&&_>this.maxEntrySize)return this.#E(e,"set"),r&&(r.set="miss",r.maxEntrySizeExceeded=!0),this;let u=this.#n===0?void 0:this.#s.get(e);if(u===void 0)u=this.#n===0?this.#h:this.#y.length!==0?this.#y.pop():this.#n===this.#o?this.#G(!1):this.#n,this.#i[u]=e,this.#t[u]=t,this.#s.set(e,u),this.#l[this.#h]=u,this.#u[u]=this.#h,this.#h=u,this.#n++,this.#j(u,_,r),r&&(r.set="add"),m=!1,this.#D&&!c&&this.#O?.(t,e,"add");else{this.#L(u);let g=this.#t[u];if(t!==g){if(!l)if(this.#e(g)){g!==s&&g.__abortController.abort(new Error("replaced"));let{__staleWhileFetching:f}=g;f!==void 0&&f!==t&&(this.#T&&this.#S?.(f,e,"set"),this.#f&&this.#r?.push([f,e,"set"]))}else this.#T&&this.#S?.(g,e,"set"),this.#f&&this.#r?.push([g,e,"set"]);if(this.#x(u),this.#j(u,_,r),this.#t[u]=t,!c){let f=g&&this.#e(g)?g.__staleWhileFetching:g,y=f===void 0?"add":t!==f?"replace":"update";r&&(r.set=y,f!==void 0&&(r.oldValue=f)),this.#D&&this.onInsert?.(t,e,y)}}else c||(r&&(r.set="update"),this.#D&&this.onInsert?.(t,e,"update"))}if(n!==0&&!this.#d&&this.#k(),this.#d&&(m||this.#H(u,n,o),r&&this.#v(r,u)),!l&&this.#f&&this.#r){let g=this.#r,f;for(;f=g?.shift();)this.#w?.(...f)}return this}pop(){try{for(;this.#n;){let e=this.#t[this.#a];if(this.#G(!0),this.#e(e)){if(e.__staleWhileFetching)return e.__staleWhileFetching}else if(e!==void 0)return e}}finally{if(this.#f&&this.#r){let e=this.#r,t;for(;t=e?.shift();)this.#w?.(...t)}}}#G(e){let t=this.#a,i=this.#i[t],s=this.#t[t],n=this.#e(s);n&&s.__abortController.abort(new Error("evicted"));let o=n?s.__staleWhileFetching:s;return(this.#T||this.#f)&&o!==void 0&&(this.#T&&this.#S?.(o,i,"evict"),this.#f&&this.#r?.push([o,i,"evict"])),this.#x(t),this.#g?.[t]&&(clearTimeout(this.#g[t]),this.#g[t]=void 0),e&&(this.#i[t]=void 0,this.#t[t]=void 0,this.#y.push(t)),this.#n===1?(this.#a=this.#h=0,this.#y.length=0):this.#a=this.#l[t],this.#s.delete(i),this.#n--,t}has(e,t={}){let{status:i=S.hasSubscribers?{}:void 0}=t;t.status=i,i&&(i.op="has",i.key=e,i.cache=this);let s=this.#Y(e,t);return S.hasSubscribers&&S.publish(i),s}#Y(e,t={}){let{updateAgeOnHas:i=this.updateAgeOnHas,status:s}=t,n=this.#s.get(e);if(n!==void 0){let o=this.#t[n];if(this.#e(o)&&o.__staleWhileFetching===void 0)return!1;if(this.#p(n))s&&(s.has="stale",this.#v(s,n));else return i&&this.#R(n),s&&(s.has="hit",this.#v(s,n)),!0}else s&&(s.has="miss");return!1}peek(e,t={}){let{status:i=R()?{}:void 0}=t;i&&(i.op="peek",i.key=e,i.cache=this),t.status=i;let s=this.#J(e,t);return S.hasSubscribers&&S.publish(i),s}#J(e,t){let{status:i,allowStale:s=this.allowStale}=t,n=this.#s.get(e);if(n===void 0||!s&&this.#p(n)){i&&(i.peek=n===void 0?"miss":"stale");return}let o=this.#t[n],l=this.#e(o)?o.__staleWhileFetching:o;return i&&(l!==void 0?(i.peek="hit",i.value=l):i.peek="miss"),l}#P(e,t,i,s){let n=t===void 0?void 0:this.#t[t];if(this.#e(n))return n;let o=new AbortController,{signal:l}=i;l?.addEventListener("abort",()=>o.abort(l.reason),{signal:o.signal});let h={signal:o.signal,options:i,context:s},r=(f,y=!1)=>{let{aborted:a}=o.signal,w=i.ignoreFetchAbort&&f!==void 0,F=i.ignoreFetchAbort||!!(i.allowStaleOnFetchAbort&&f!==void 0);if(i.status&&(a&&!y?(i.status.fetchAborted=!0,i.status.fetchError=o.signal.reason,w&&(i.status.fetchAbortIgnored=!0)):i.status.fetchResolved=!0),a&&!w&&!y)return m(o.signal.reason,F);let b=u,p=this.#t[t];return(p===u||p===void 0&&w&&y)&&(f===void 0?b.__staleWhileFetching!==void 0?this.#t[t]=b.__staleWhileFetching:this.#E(e,"fetch"):(i.status&&(i.status.fetchUpdated=!0),this.#W(e,f,h.options,b))),f},c=f=>(i.status&&(i.status.fetchRejected=!0,i.status.fetchError=f),m(f,!1)),m=(f,y)=>{let{aborted:a}=o.signal,w=a&&i.allowStaleOnFetchAbort,F=w||i.allowStaleOnFetchRejection,b=F||i.noDeleteOnFetchRejection,p=u;if(this.#t[t]===u&&(!b||!y&&p.__staleWhileFetching===void 0?this.#E(e,"fetch"):w||(this.#t[t]=p.__staleWhileFetching)),F)return i.status&&p.__staleWhileFetching!==void 0&&(i.status.returnedStale=!0),p.__staleWhileFetching;if(p.__returned===p)throw f},_=(f,y)=>{let a=this.#M?.(e,n,h);o.signal.addEventListener("abort",()=>{(!i.ignoreFetchAbort||i.allowStaleOnFetchAbort)&&(f(void 0),i.allowStaleOnFetchAbort&&(f=w=>r(w,!0)))}),a&&a instanceof Promise?a.then(w=>f(w===void 0?void 0:w),y):a!==void 0&&f(a)};i.status&&(i.status.fetchDispatched=!0);let u=new Promise(_).then(r,c),g=Object.assign(u,{__abortController:o,__staleWhileFetching:n,__returned:void 0});return t===void 0?(this.#W(e,g,{...h.options,status:void 0}),t=this.#s.get(e)):this.#t[t]=g,g}#e(e){if(!this.#U)return!1;let t=e;return!!t&&t instanceof Promise&&t.hasOwnProperty("__staleWhileFetching")&&t.__abortController instanceof AbortController}fetch(e,t={}){let i=W.hasSubscribers,{status:s=R()?{}:void 0}=t;t.status=s,s&&t.context&&(s.context=t.context);let n=this.#B(e,t);return s&&i&&(s.trace=!0,W.tracePromise(()=>n,s).catch(()=>{})),n}async#B(e,t={}){let{allowStale:i=this.allowStale,updateAgeOnGet:s=this.updateAgeOnGet,noDeleteOnStaleGet:n=this.noDeleteOnStaleGet,ttl:o=this.ttl,noDisposeOnSet:l=this.noDisposeOnSet,size:h=0,sizeCalculation:r=this.sizeCalculation,noUpdateTTL:c=this.noUpdateTTL,noDeleteOnFetchRejection:m=this.noDeleteOnFetchRejection,allowStaleOnFetchRejection:_=this.allowStaleOnFetchRejection,ignoreFetchAbort:u=this.ignoreFetchAbort,allowStaleOnFetchAbort:g=this.allowStaleOnFetchAbort,context:f,forceRefresh:y=!1,status:a,signal:w}=t;if(a&&(a.op="fetch",a.key=e,y&&(a.forceRefresh=!0),a.cache=this),!this.#U)return a&&(a.fetch="get"),this.#C(e,{allowStale:i,updateAgeOnGet:s,noDeleteOnStaleGet:n,status:a});let F={allowStale:i,updateAgeOnGet:s,noDeleteOnStaleGet:n,ttl:o,noDisposeOnSet:l,size:h,sizeCalculation:r,noUpdateTTL:c,noDeleteOnFetchRejection:m,allowStaleOnFetchRejection:_,allowStaleOnFetchAbort:g,ignoreFetchAbort:u,status:a,signal:w},b=this.#s.get(e);if(b===void 0){a&&(a.fetch="miss");let p=this.#P(e,b,F,f);return p.__returned=p}else{let p=this.#t[b];if(this.#e(p)){let v=i&&p.__staleWhileFetching!==void 0;return a&&(a.fetch="inflight",v&&(a.returnedStale=!0)),v?p.__staleWhileFetching:p.__returned=p}let A=this.#p(b);if(!y&&!A)return a&&(a.fetch="hit"),this.#L(b),s&&this.#R(b),a&&this.#v(a,b),p;let z=this.#P(e,b,F,f),E=z.__staleWhileFetching!==void 0&&i;return a&&(a.fetch=A?"stale":"refresh",E&&A&&(a.returnedStale=!0)),E?z.__staleWhileFetching:z.__returned=z}}forceFetch(e,t={}){let i=W.hasSubscribers,{status:s=R()?{}:void 0}=t;t.status=s,s&&t.context&&(s.context=t.context);let n=this.#K(e,t);return s&&i&&(s.trace=!0,W.tracePromise(()=>n,s).catch(()=>{})),n}async#K(e,t={}){let i=await this.#B(e,t);if(i===void 0)throw new Error("fetch() returned undefined");return i}memo(e,t={}){let{status:i=S.hasSubscribers?{}:void 0}=t;t.status=i,i&&(i.op="memo",i.key=e,t.context&&(i.context=t.context),i.cache=this);let s=this.#Q(e,t);return i&&(i.value=s),S.hasSubscribers&&S.publish(i),s}#Q(e,t={}){let i=this.#I;if(!i)throw new Error("no memoMethod provided to constructor");let{context:s,status:n,forceRefresh:o,...l}=t;n&&o&&(n.forceRefresh=!0);let h=this.#C(e,l),r=o||h===void 0;if(n&&(n.memo=r?"miss":"hit",r||(n.value=h)),!r)return h;let c=i(e,h,{options:l,context:s});return n&&(n.value=c),this.#W(e,c,l),c}get(e,t={}){let{status:i=S.hasSubscribers?{}:void 0}=t;t.status=i,i&&(i.op="get",i.key=e,i.cache=this);let s=this.#C(e,t);return i&&(s!==void 0&&(i.value=s),S.hasSubscribers&&S.publish(i)),s}#C(e,t={}){let{allowStale:i=this.allowStale,updateAgeOnGet:s=this.updateAgeOnGet,noDeleteOnStaleGet:n=this.noDeleteOnStaleGet,status:o}=t,l=this.#s.get(e);if(l===void 0){o&&(o.get="miss");return}let h=this.#t[l],r=this.#e(h);return o&&this.#v(o,l),this.#p(l)?r?(o&&(o.get="stale-fetching"),i&&h.__staleWhileFetching!==void 0?(o&&(o.returnedStale=!0),h.__staleWhileFetching):void 0):(n||this.#E(e,"expire"),o&&(o.get="stale"),i?(o&&(o.returnedStale=!0),h):void 0):(o&&(o.get=r?"fetching":"hit"),this.#L(l),s&&this.#R(l),r?h.__staleWhileFetching:h)}#$(e,t){this.#u[t]=e,this.#l[e]=t}#L(e){e!==this.#h&&(e===this.#a?this.#a=this.#l[e]:this.#$(this.#u[e],this.#l[e]),this.#$(this.#h,e),this.#h=e)}delete(e){return this.#E(e,"delete")}#E(e,t){S.hasSubscribers&&S.publish({op:"delete",delete:t,key:e,cache:this});let i=!1;if(this.#n!==0){let s=this.#s.get(e);if(s!==void 0)if(this.#g?.[s]&&(clearTimeout(this.#g[s]),this.#g[s]=void 0),i=!0,this.#n===1)this.#q(t);else{this.#x(s);let n=this.#t[s];if(this.#e(n)?n.__abortController.abort(new Error("deleted")):(this.#T||this.#f)&&(this.#T&&this.#S?.(n,e,t),this.#f&&this.#r?.push([n,e,t])),this.#s.delete(e),this.#i[s]=void 0,this.#t[s]=void 0,s===this.#h)this.#h=this.#u[s];else if(s===this.#a)this.#a=this.#l[s];else{let o=this.#u[s];this.#l[o]=this.#l[s];let l=this.#l[s];this.#u[l]=this.#u[s]}this.#n--,this.#y.push(s)}}if(this.#f&&this.#r?.length){let s=this.#r,n;for(;n=s?.shift();)this.#w?.(...n)}return i}clear(){return this.#q("delete")}#q(e){for(let t of this.#z({allowStale:!0})){let i=this.#t[t];if(this.#e(i))i.__abortController.abort(new Error("deleted"));else{let s=this.#i[t];this.#T&&this.#S?.(i,s,e),this.#f&&this.#r?.push([i,s,e])}}if(this.#s.clear(),this.#t.fill(void 0),this.#i.fill(void 0),this.#d&&this.#F){this.#d.fill(0),this.#F.fill(0);for(let t of this.#g??[])t!==void 0&&clearTimeout(t);this.#g?.fill(void 0)}if(this.#_&&this.#_.fill(0),this.#a=0,this.#h=0,this.#y.length=0,this.#b=0,this.#n=0,this.#f&&this.#r){let t=this.#r,i;for(;i=t?.shift();)this.#w?.(...i)}}};
-//# sourceMappingURL=index.min.js.map
-
 // EXTERNAL MODULE: external "node:path"
 var external_node_path_ = __nccwpck_require__(6760);
 ;// CONCATENATED MODULE: external "node:fs"
@@ -60670,1035 +60664,7 @@ const external_node_fs_namespaceObject = __WEBPACK_EXTERNAL_createRequire(import
 var external_node_fs_namespaceObject_0 = /*#__PURE__*/__nccwpck_require__.t(external_node_fs_namespaceObject, 2);
 // EXTERNAL MODULE: external "node:fs/promises"
 var promises_ = __nccwpck_require__(1455);
-// EXTERNAL MODULE: external "node:events"
-var external_node_events_ = __nccwpck_require__(8474);
-// EXTERNAL MODULE: external "node:stream"
-var external_node_stream_ = __nccwpck_require__(7075);
-;// CONCATENATED MODULE: external "node:string_decoder"
-const external_node_string_decoder_namespaceObject = __WEBPACK_EXTERNAL_createRequire(import.meta.url)("node:string_decoder");
-;// CONCATENATED MODULE: ./node_modules/minipass/dist/esm/index.js
-const proc = typeof process === 'object' && process
-    ? process
-    : {
-        stdout: null,
-        stderr: null,
-    };
-
-
-
-/**
- * Return true if the argument is a Minipass stream, Node stream, or something
- * else that Minipass can interact with.
- */
-const isStream = (s) => !!s &&
-    typeof s === 'object' &&
-    (s instanceof Minipass ||
-        s instanceof external_node_stream_ ||
-        isReadable(s) ||
-        isWritable(s));
-/**
- * Return true if the argument is a valid {@link Minipass.Readable}
- */
-const isReadable = (s) => !!s &&
-    typeof s === 'object' &&
-    s instanceof external_node_events_.EventEmitter &&
-    typeof s.pipe === 'function' &&
-    // node core Writable streams have a pipe() method, but it throws
-    s.pipe !== external_node_stream_.Writable.prototype.pipe;
-/**
- * Return true if the argument is a valid {@link Minipass.Writable}
- */
-const isWritable = (s) => !!s &&
-    typeof s === 'object' &&
-    s instanceof external_node_events_.EventEmitter &&
-    typeof s.write === 'function' &&
-    typeof s.end === 'function';
-const EOF = Symbol('EOF');
-const MAYBE_EMIT_END = Symbol('maybeEmitEnd');
-const EMITTED_END = Symbol('emittedEnd');
-const EMITTING_END = Symbol('emittingEnd');
-const EMITTED_ERROR = Symbol('emittedError');
-const CLOSED = Symbol('closed');
-const READ = Symbol('read');
-const FLUSH = Symbol('flush');
-const FLUSHCHUNK = Symbol('flushChunk');
-const ENCODING = Symbol('encoding');
-const DECODER = Symbol('decoder');
-const FLOWING = Symbol('flowing');
-const PAUSED = Symbol('paused');
-const RESUME = Symbol('resume');
-const BUFFER = Symbol('buffer');
-const PIPES = Symbol('pipes');
-const BUFFERLENGTH = Symbol('bufferLength');
-const BUFFERPUSH = Symbol('bufferPush');
-const BUFFERSHIFT = Symbol('bufferShift');
-const OBJECTMODE = Symbol('objectMode');
-// internal event when stream is destroyed
-const DESTROYED = Symbol('destroyed');
-// internal event when stream has an error
-const ERROR = Symbol('error');
-const EMITDATA = Symbol('emitData');
-const EMITEND = Symbol('emitEnd');
-const EMITEND2 = Symbol('emitEnd2');
-const ASYNC = Symbol('async');
-const ABORT = Symbol('abort');
-const ABORTED = Symbol('aborted');
-const SIGNAL = Symbol('signal');
-const DATALISTENERS = Symbol('dataListeners');
-const DISCARDED = Symbol('discarded');
-const defer = (fn) => Promise.resolve().then(fn);
-const nodefer = (fn) => fn();
-const isEndish = (ev) => ev === 'end' || ev === 'finish' || ev === 'prefinish';
-const isArrayBufferLike = (b) => b instanceof ArrayBuffer ||
-    (!!b &&
-        typeof b === 'object' &&
-        b.constructor &&
-        b.constructor.name === 'ArrayBuffer' &&
-        b.byteLength >= 0);
-const isArrayBufferView = (b) => !Buffer.isBuffer(b) && ArrayBuffer.isView(b);
-/**
- * Internal class representing a pipe to a destination stream.
- *
- * @internal
- */
-class Pipe {
-    src;
-    dest;
-    opts;
-    ondrain;
-    constructor(src, dest, opts) {
-        this.src = src;
-        this.dest = dest;
-        this.opts = opts;
-        this.ondrain = () => src[RESUME]();
-        this.dest.on('drain', this.ondrain);
-    }
-    unpipe() {
-        this.dest.removeListener('drain', this.ondrain);
-    }
-    // only here for the prototype
-    /* c8 ignore start */
-    proxyErrors(_er) { }
-    /* c8 ignore stop */
-    end() {
-        this.unpipe();
-        if (this.opts.end)
-            this.dest.end();
-    }
-}
-/**
- * Internal class representing a pipe to a destination stream where
- * errors are proxied.
- *
- * @internal
- */
-class PipeProxyErrors extends Pipe {
-    unpipe() {
-        this.src.removeListener('error', this.proxyErrors);
-        super.unpipe();
-    }
-    constructor(src, dest, opts) {
-        super(src, dest, opts);
-        this.proxyErrors = (er) => this.dest.emit('error', er);
-        src.on('error', this.proxyErrors);
-    }
-}
-const isObjectModeOptions = (o) => !!o.objectMode;
-const isEncodingOptions = (o) => !o.objectMode && !!o.encoding && o.encoding !== 'buffer';
-/**
- * Main export, the Minipass class
- *
- * `RType` is the type of data emitted, defaults to Buffer
- *
- * `WType` is the type of data to be written, if RType is buffer or string,
- * then any {@link Minipass.ContiguousData} is allowed.
- *
- * `Events` is the set of event handler signatures that this object
- * will emit, see {@link Minipass.Events}
- */
-class Minipass extends external_node_events_.EventEmitter {
-    [FLOWING] = false;
-    [PAUSED] = false;
-    [PIPES] = [];
-    [BUFFER] = [];
-    [OBJECTMODE];
-    [ENCODING];
-    [ASYNC];
-    [DECODER];
-    [EOF] = false;
-    [EMITTED_END] = false;
-    [EMITTING_END] = false;
-    [CLOSED] = false;
-    [EMITTED_ERROR] = null;
-    [BUFFERLENGTH] = 0;
-    [DESTROYED] = false;
-    [SIGNAL];
-    [ABORTED] = false;
-    [DATALISTENERS] = 0;
-    [DISCARDED] = false;
-    /**
-     * true if the stream can be written
-     */
-    writable = true;
-    /**
-     * true if the stream can be read
-     */
-    readable = true;
-    /**
-     * If `RType` is Buffer, then options do not need to be provided.
-     * Otherwise, an options object must be provided to specify either
-     * {@link Minipass.SharedOptions.objectMode} or
-     * {@link Minipass.SharedOptions.encoding}, as appropriate.
-     */
-    constructor(...args) {
-        const options = (args[0] ||
-            {});
-        super();
-        if (options.objectMode && typeof options.encoding === 'string') {
-            throw new TypeError('Encoding and objectMode may not be used together');
-        }
-        if (isObjectModeOptions(options)) {
-            this[OBJECTMODE] = true;
-            this[ENCODING] = null;
-        }
-        else if (isEncodingOptions(options)) {
-            this[ENCODING] = options.encoding;
-            this[OBJECTMODE] = false;
-        }
-        else {
-            this[OBJECTMODE] = false;
-            this[ENCODING] = null;
-        }
-        this[ASYNC] = !!options.async;
-        this[DECODER] = this[ENCODING]
-            ? new external_node_string_decoder_namespaceObject.StringDecoder(this[ENCODING])
-            : null;
-        //@ts-ignore - private option for debugging and testing
-        if (options && options.debugExposeBuffer === true) {
-            Object.defineProperty(this, 'buffer', { get: () => this[BUFFER] });
-        }
-        //@ts-ignore - private option for debugging and testing
-        if (options && options.debugExposePipes === true) {
-            Object.defineProperty(this, 'pipes', { get: () => this[PIPES] });
-        }
-        const { signal } = options;
-        if (signal) {
-            this[SIGNAL] = signal;
-            if (signal.aborted) {
-                this[ABORT]();
-            }
-            else {
-                signal.addEventListener('abort', () => this[ABORT]());
-            }
-        }
-    }
-    /**
-     * The amount of data stored in the buffer waiting to be read.
-     *
-     * For Buffer strings, this will be the total byte length.
-     * For string encoding streams, this will be the string character length,
-     * according to JavaScript's `string.length` logic.
-     * For objectMode streams, this is a count of the items waiting to be
-     * emitted.
-     */
-    get bufferLength() {
-        return this[BUFFERLENGTH];
-    }
-    /**
-     * The `BufferEncoding` currently in use, or `null`
-     */
-    get encoding() {
-        return this[ENCODING];
-    }
-    /**
-     * @deprecated - This is a read only property
-     */
-    set encoding(_enc) {
-        throw new Error('Encoding must be set at instantiation time');
-    }
-    /**
-     * @deprecated - Encoding may only be set at instantiation time
-     */
-    setEncoding(_enc) {
-        throw new Error('Encoding must be set at instantiation time');
-    }
-    /**
-     * True if this is an objectMode stream
-     */
-    get objectMode() {
-        return this[OBJECTMODE];
-    }
-    /**
-     * @deprecated - This is a read-only property
-     */
-    set objectMode(_om) {
-        throw new Error('objectMode must be set at instantiation time');
-    }
-    /**
-     * true if this is an async stream
-     */
-    get ['async']() {
-        return this[ASYNC];
-    }
-    /**
-     * Set to true to make this stream async.
-     *
-     * Once set, it cannot be unset, as this would potentially cause incorrect
-     * behavior.  Ie, a sync stream can be made async, but an async stream
-     * cannot be safely made sync.
-     */
-    set ['async'](a) {
-        this[ASYNC] = this[ASYNC] || !!a;
-    }
-    // drop everything and get out of the flow completely
-    [ABORT]() {
-        this[ABORTED] = true;
-        this.emit('abort', this[SIGNAL]?.reason);
-        this.destroy(this[SIGNAL]?.reason);
-    }
-    /**
-     * True if the stream has been aborted.
-     */
-    get aborted() {
-        return this[ABORTED];
-    }
-    /**
-     * No-op setter. Stream aborted status is set via the AbortSignal provided
-     * in the constructor options.
-     */
-    set aborted(_) { }
-    write(chunk, encoding, cb) {
-        if (this[ABORTED])
-            return false;
-        if (this[EOF])
-            throw new Error('write after end');
-        if (this[DESTROYED]) {
-            this.emit('error', Object.assign(new Error('Cannot call write after a stream was destroyed'), { code: 'ERR_STREAM_DESTROYED' }));
-            return true;
-        }
-        if (typeof encoding === 'function') {
-            cb = encoding;
-            encoding = 'utf8';
-        }
-        if (!encoding)
-            encoding = 'utf8';
-        const fn = this[ASYNC] ? defer : nodefer;
-        // convert array buffers and typed array views into buffers
-        // at some point in the future, we may want to do the opposite!
-        // leave strings and buffers as-is
-        // anything is only allowed if in object mode, so throw
-        if (!this[OBJECTMODE] && !Buffer.isBuffer(chunk)) {
-            if (isArrayBufferView(chunk)) {
-                //@ts-ignore - sinful unsafe type changing
-                chunk = Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength);
-            }
-            else if (isArrayBufferLike(chunk)) {
-                //@ts-ignore - sinful unsafe type changing
-                chunk = Buffer.from(chunk);
-            }
-            else if (typeof chunk !== 'string') {
-                throw new Error('Non-contiguous data written to non-objectMode stream');
-            }
-        }
-        // handle object mode up front, since it's simpler
-        // this yields better performance, fewer checks later.
-        if (this[OBJECTMODE]) {
-            // maybe impossible?
-            /* c8 ignore start */
-            if (this[FLOWING] && this[BUFFERLENGTH] !== 0)
-                this[FLUSH](true);
-            /* c8 ignore stop */
-            if (this[FLOWING])
-                this.emit('data', chunk);
-            else
-                this[BUFFERPUSH](chunk);
-            if (this[BUFFERLENGTH] !== 0)
-                this.emit('readable');
-            if (cb)
-                fn(cb);
-            return this[FLOWING];
-        }
-        // at this point the chunk is a buffer or string
-        // don't buffer it up or send it to the decoder
-        if (!chunk.length) {
-            if (this[BUFFERLENGTH] !== 0)
-                this.emit('readable');
-            if (cb)
-                fn(cb);
-            return this[FLOWING];
-        }
-        // fast-path writing strings of same encoding to a stream with
-        // an empty buffer, skipping the buffer/decoder dance
-        if (typeof chunk === 'string' &&
-            // unless it is a string already ready for us to use
-            !(encoding === this[ENCODING] && !this[DECODER]?.lastNeed)) {
-            //@ts-ignore - sinful unsafe type change
-            chunk = Buffer.from(chunk, encoding);
-        }
-        if (Buffer.isBuffer(chunk) && this[ENCODING]) {
-            //@ts-ignore - sinful unsafe type change
-            chunk = this[DECODER].write(chunk);
-        }
-        // Note: flushing CAN potentially switch us into not-flowing mode
-        if (this[FLOWING] && this[BUFFERLENGTH] !== 0)
-            this[FLUSH](true);
-        if (this[FLOWING])
-            this.emit('data', chunk);
-        else
-            this[BUFFERPUSH](chunk);
-        if (this[BUFFERLENGTH] !== 0)
-            this.emit('readable');
-        if (cb)
-            fn(cb);
-        return this[FLOWING];
-    }
-    /**
-     * Low-level explicit read method.
-     *
-     * In objectMode, the argument is ignored, and one item is returned if
-     * available.
-     *
-     * `n` is the number of bytes (or in the case of encoding streams,
-     * characters) to consume. If `n` is not provided, then the entire buffer
-     * is returned, or `null` is returned if no data is available.
-     *
-     * If `n` is greater that the amount of data in the internal buffer,
-     * then `null` is returned.
-     */
-    read(n) {
-        if (this[DESTROYED])
-            return null;
-        this[DISCARDED] = false;
-        if (this[BUFFERLENGTH] === 0 ||
-            n === 0 ||
-            (n && n > this[BUFFERLENGTH])) {
-            this[MAYBE_EMIT_END]();
-            return null;
-        }
-        if (this[OBJECTMODE])
-            n = null;
-        if (this[BUFFER].length > 1 && !this[OBJECTMODE]) {
-            // not object mode, so if we have an encoding, then RType is string
-            // otherwise, must be Buffer
-            this[BUFFER] = [
-                (this[ENCODING]
-                    ? this[BUFFER].join('')
-                    : Buffer.concat(this[BUFFER], this[BUFFERLENGTH])),
-            ];
-        }
-        const ret = this[READ](n || null, this[BUFFER][0]);
-        this[MAYBE_EMIT_END]();
-        return ret;
-    }
-    [READ](n, chunk) {
-        if (this[OBJECTMODE])
-            this[BUFFERSHIFT]();
-        else {
-            const c = chunk;
-            if (n === c.length || n === null)
-                this[BUFFERSHIFT]();
-            else if (typeof c === 'string') {
-                this[BUFFER][0] = c.slice(n);
-                chunk = c.slice(0, n);
-                this[BUFFERLENGTH] -= n;
-            }
-            else {
-                this[BUFFER][0] = c.subarray(n);
-                chunk = c.subarray(0, n);
-                this[BUFFERLENGTH] -= n;
-            }
-        }
-        this.emit('data', chunk);
-        if (!this[BUFFER].length && !this[EOF])
-            this.emit('drain');
-        return chunk;
-    }
-    end(chunk, encoding, cb) {
-        if (typeof chunk === 'function') {
-            cb = chunk;
-            chunk = undefined;
-        }
-        if (typeof encoding === 'function') {
-            cb = encoding;
-            encoding = 'utf8';
-        }
-        if (chunk !== undefined)
-            this.write(chunk, encoding);
-        if (cb)
-            this.once('end', cb);
-        this[EOF] = true;
-        this.writable = false;
-        // if we haven't written anything, then go ahead and emit,
-        // even if we're not reading.
-        // we'll re-emit if a new 'end' listener is added anyway.
-        // This makes MP more suitable to write-only use cases.
-        if (this[FLOWING] || !this[PAUSED])
-            this[MAYBE_EMIT_END]();
-        return this;
-    }
-    // don't let the internal resume be overwritten
-    [RESUME]() {
-        if (this[DESTROYED])
-            return;
-        if (!this[DATALISTENERS] && !this[PIPES].length) {
-            this[DISCARDED] = true;
-        }
-        this[PAUSED] = false;
-        this[FLOWING] = true;
-        this.emit('resume');
-        if (this[BUFFER].length)
-            this[FLUSH]();
-        else if (this[EOF])
-            this[MAYBE_EMIT_END]();
-        else
-            this.emit('drain');
-    }
-    /**
-     * Resume the stream if it is currently in a paused state
-     *
-     * If called when there are no pipe destinations or `data` event listeners,
-     * this will place the stream in a "discarded" state, where all data will
-     * be thrown away. The discarded state is removed if a pipe destination or
-     * data handler is added, if pause() is called, or if any synchronous or
-     * asynchronous iteration is started.
-     */
-    resume() {
-        return this[RESUME]();
-    }
-    /**
-     * Pause the stream
-     */
-    pause() {
-        this[FLOWING] = false;
-        this[PAUSED] = true;
-        this[DISCARDED] = false;
-    }
-    /**
-     * true if the stream has been forcibly destroyed
-     */
-    get destroyed() {
-        return this[DESTROYED];
-    }
-    /**
-     * true if the stream is currently in a flowing state, meaning that
-     * any writes will be immediately emitted.
-     */
-    get flowing() {
-        return this[FLOWING];
-    }
-    /**
-     * true if the stream is currently in a paused state
-     */
-    get paused() {
-        return this[PAUSED];
-    }
-    [BUFFERPUSH](chunk) {
-        if (this[OBJECTMODE])
-            this[BUFFERLENGTH] += 1;
-        else
-            this[BUFFERLENGTH] += chunk.length;
-        this[BUFFER].push(chunk);
-    }
-    [BUFFERSHIFT]() {
-        if (this[OBJECTMODE])
-            this[BUFFERLENGTH] -= 1;
-        else
-            this[BUFFERLENGTH] -= this[BUFFER][0].length;
-        return this[BUFFER].shift();
-    }
-    [FLUSH](noDrain = false) {
-        do { } while (this[FLUSHCHUNK](this[BUFFERSHIFT]()) &&
-            this[BUFFER].length);
-        if (!noDrain && !this[BUFFER].length && !this[EOF])
-            this.emit('drain');
-    }
-    [FLUSHCHUNK](chunk) {
-        this.emit('data', chunk);
-        return this[FLOWING];
-    }
-    /**
-     * Pipe all data emitted by this stream into the destination provided.
-     *
-     * Triggers the flow of data.
-     */
-    pipe(dest, opts) {
-        if (this[DESTROYED])
-            return dest;
-        this[DISCARDED] = false;
-        const ended = this[EMITTED_END];
-        opts = opts || {};
-        if (dest === proc.stdout || dest === proc.stderr)
-            opts.end = false;
-        else
-            opts.end = opts.end !== false;
-        opts.proxyErrors = !!opts.proxyErrors;
-        // piping an ended stream ends immediately
-        if (ended) {
-            if (opts.end)
-                dest.end();
-        }
-        else {
-            // "as" here just ignores the WType, which pipes don't care about,
-            // since they're only consuming from us, and writing to the dest
-            this[PIPES].push(!opts.proxyErrors
-                ? new Pipe(this, dest, opts)
-                : new PipeProxyErrors(this, dest, opts));
-            if (this[ASYNC])
-                defer(() => this[RESUME]());
-            else
-                this[RESUME]();
-        }
-        return dest;
-    }
-    /**
-     * Fully unhook a piped destination stream.
-     *
-     * If the destination stream was the only consumer of this stream (ie,
-     * there are no other piped destinations or `'data'` event listeners)
-     * then the flow of data will stop until there is another consumer or
-     * {@link Minipass#resume} is explicitly called.
-     */
-    unpipe(dest) {
-        const p = this[PIPES].find(p => p.dest === dest);
-        if (p) {
-            if (this[PIPES].length === 1) {
-                if (this[FLOWING] && this[DATALISTENERS] === 0) {
-                    this[FLOWING] = false;
-                }
-                this[PIPES] = [];
-            }
-            else
-                this[PIPES].splice(this[PIPES].indexOf(p), 1);
-            p.unpipe();
-        }
-    }
-    /**
-     * Alias for {@link Minipass#on}
-     */
-    addListener(ev, handler) {
-        return this.on(ev, handler);
-    }
-    /**
-     * Mostly identical to `EventEmitter.on`, with the following
-     * behavior differences to prevent data loss and unnecessary hangs:
-     *
-     * - Adding a 'data' event handler will trigger the flow of data
-     *
-     * - Adding a 'readable' event handler when there is data waiting to be read
-     *   will cause 'readable' to be emitted immediately.
-     *
-     * - Adding an 'endish' event handler ('end', 'finish', etc.) which has
-     *   already passed will cause the event to be emitted immediately and all
-     *   handlers removed.
-     *
-     * - Adding an 'error' event handler after an error has been emitted will
-     *   cause the event to be re-emitted immediately with the error previously
-     *   raised.
-     */
-    on(ev, handler) {
-        const ret = super.on(ev, handler);
-        if (ev === 'data') {
-            this[DISCARDED] = false;
-            this[DATALISTENERS]++;
-            if (!this[PIPES].length && !this[FLOWING]) {
-                this[RESUME]();
-            }
-        }
-        else if (ev === 'readable' && this[BUFFERLENGTH] !== 0) {
-            super.emit('readable');
-        }
-        else if (isEndish(ev) && this[EMITTED_END]) {
-            super.emit(ev);
-            this.removeAllListeners(ev);
-        }
-        else if (ev === 'error' && this[EMITTED_ERROR]) {
-            const h = handler;
-            if (this[ASYNC])
-                defer(() => h.call(this, this[EMITTED_ERROR]));
-            else
-                h.call(this, this[EMITTED_ERROR]);
-        }
-        return ret;
-    }
-    /**
-     * Alias for {@link Minipass#off}
-     */
-    removeListener(ev, handler) {
-        return this.off(ev, handler);
-    }
-    /**
-     * Mostly identical to `EventEmitter.off`
-     *
-     * If a 'data' event handler is removed, and it was the last consumer
-     * (ie, there are no pipe destinations or other 'data' event listeners),
-     * then the flow of data will stop until there is another consumer or
-     * {@link Minipass#resume} is explicitly called.
-     */
-    off(ev, handler) {
-        const ret = super.off(ev, handler);
-        // if we previously had listeners, and now we don't, and we don't
-        // have any pipes, then stop the flow, unless it's been explicitly
-        // put in a discarded flowing state via stream.resume().
-        if (ev === 'data') {
-            this[DATALISTENERS] = this.listeners('data').length;
-            if (this[DATALISTENERS] === 0 &&
-                !this[DISCARDED] &&
-                !this[PIPES].length) {
-                this[FLOWING] = false;
-            }
-        }
-        return ret;
-    }
-    /**
-     * Mostly identical to `EventEmitter.removeAllListeners`
-     *
-     * If all 'data' event handlers are removed, and they were the last consumer
-     * (ie, there are no pipe destinations), then the flow of data will stop
-     * until there is another consumer or {@link Minipass#resume} is explicitly
-     * called.
-     */
-    removeAllListeners(ev) {
-        const ret = super.removeAllListeners(ev);
-        if (ev === 'data' || ev === undefined) {
-            this[DATALISTENERS] = 0;
-            if (!this[DISCARDED] && !this[PIPES].length) {
-                this[FLOWING] = false;
-            }
-        }
-        return ret;
-    }
-    /**
-     * true if the 'end' event has been emitted
-     */
-    get emittedEnd() {
-        return this[EMITTED_END];
-    }
-    [MAYBE_EMIT_END]() {
-        if (!this[EMITTING_END] &&
-            !this[EMITTED_END] &&
-            !this[DESTROYED] &&
-            this[BUFFER].length === 0 &&
-            this[EOF]) {
-            this[EMITTING_END] = true;
-            this.emit('end');
-            this.emit('prefinish');
-            this.emit('finish');
-            if (this[CLOSED])
-                this.emit('close');
-            this[EMITTING_END] = false;
-        }
-    }
-    /**
-     * Mostly identical to `EventEmitter.emit`, with the following
-     * behavior differences to prevent data loss and unnecessary hangs:
-     *
-     * If the stream has been destroyed, and the event is something other
-     * than 'close' or 'error', then `false` is returned and no handlers
-     * are called.
-     *
-     * If the event is 'end', and has already been emitted, then the event
-     * is ignored. If the stream is in a paused or non-flowing state, then
-     * the event will be deferred until data flow resumes. If the stream is
-     * async, then handlers will be called on the next tick rather than
-     * immediately.
-     *
-     * If the event is 'close', and 'end' has not yet been emitted, then
-     * the event will be deferred until after 'end' is emitted.
-     *
-     * If the event is 'error', and an AbortSignal was provided for the stream,
-     * and there are no listeners, then the event is ignored, matching the
-     * behavior of node core streams in the presense of an AbortSignal.
-     *
-     * If the event is 'finish' or 'prefinish', then all listeners will be
-     * removed after emitting the event, to prevent double-firing.
-     */
-    emit(ev, ...args) {
-        const data = args[0];
-        // error and close are only events allowed after calling destroy()
-        if (ev !== 'error' &&
-            ev !== 'close' &&
-            ev !== DESTROYED &&
-            this[DESTROYED]) {
-            return false;
-        }
-        else if (ev === 'data') {
-            return !this[OBJECTMODE] && !data
-                ? false
-                : this[ASYNC]
-                    ? (defer(() => this[EMITDATA](data)), true)
-                    : this[EMITDATA](data);
-        }
-        else if (ev === 'end') {
-            return this[EMITEND]();
-        }
-        else if (ev === 'close') {
-            this[CLOSED] = true;
-            // don't emit close before 'end' and 'finish'
-            if (!this[EMITTED_END] && !this[DESTROYED])
-                return false;
-            const ret = super.emit('close');
-            this.removeAllListeners('close');
-            return ret;
-        }
-        else if (ev === 'error') {
-            this[EMITTED_ERROR] = data;
-            super.emit(ERROR, data);
-            const ret = !this[SIGNAL] || this.listeners('error').length
-                ? super.emit('error', data)
-                : false;
-            this[MAYBE_EMIT_END]();
-            return ret;
-        }
-        else if (ev === 'resume') {
-            const ret = super.emit('resume');
-            this[MAYBE_EMIT_END]();
-            return ret;
-        }
-        else if (ev === 'finish' || ev === 'prefinish') {
-            const ret = super.emit(ev);
-            this.removeAllListeners(ev);
-            return ret;
-        }
-        // Some other unknown event
-        const ret = super.emit(ev, ...args);
-        this[MAYBE_EMIT_END]();
-        return ret;
-    }
-    [EMITDATA](data) {
-        for (const p of this[PIPES]) {
-            if (p.dest.write(data) === false)
-                this.pause();
-        }
-        const ret = this[DISCARDED] ? false : super.emit('data', data);
-        this[MAYBE_EMIT_END]();
-        return ret;
-    }
-    [EMITEND]() {
-        if (this[EMITTED_END])
-            return false;
-        this[EMITTED_END] = true;
-        this.readable = false;
-        return this[ASYNC]
-            ? (defer(() => this[EMITEND2]()), true)
-            : this[EMITEND2]();
-    }
-    [EMITEND2]() {
-        if (this[DECODER]) {
-            const data = this[DECODER].end();
-            if (data) {
-                for (const p of this[PIPES]) {
-                    p.dest.write(data);
-                }
-                if (!this[DISCARDED])
-                    super.emit('data', data);
-            }
-        }
-        for (const p of this[PIPES]) {
-            p.end();
-        }
-        const ret = super.emit('end');
-        this.removeAllListeners('end');
-        return ret;
-    }
-    /**
-     * Return a Promise that resolves to an array of all emitted data once
-     * the stream ends.
-     */
-    async collect() {
-        const buf = Object.assign([], {
-            dataLength: 0,
-        });
-        if (!this[OBJECTMODE])
-            buf.dataLength = 0;
-        // set the promise first, in case an error is raised
-        // by triggering the flow here.
-        const p = this.promise();
-        this.on('data', c => {
-            buf.push(c);
-            if (!this[OBJECTMODE])
-                buf.dataLength += c.length;
-        });
-        await p;
-        return buf;
-    }
-    /**
-     * Return a Promise that resolves to the concatenation of all emitted data
-     * once the stream ends.
-     *
-     * Not allowed on objectMode streams.
-     */
-    async concat() {
-        if (this[OBJECTMODE]) {
-            throw new Error('cannot concat in objectMode');
-        }
-        const buf = await this.collect();
-        return (this[ENCODING]
-            ? buf.join('')
-            : Buffer.concat(buf, buf.dataLength));
-    }
-    /**
-     * Return a void Promise that resolves once the stream ends.
-     */
-    async promise() {
-        return new Promise((resolve, reject) => {
-            this.on(DESTROYED, () => reject(new Error('stream destroyed')));
-            this.on('error', er => reject(er));
-            this.on('end', () => resolve());
-        });
-    }
-    /**
-     * Asynchronous `for await of` iteration.
-     *
-     * This will continue emitting all chunks until the stream terminates.
-     */
-    [Symbol.asyncIterator]() {
-        // set this up front, in case the consumer doesn't call next()
-        // right away.
-        this[DISCARDED] = false;
-        let stopped = false;
-        const stop = async () => {
-            this.pause();
-            stopped = true;
-            return { value: undefined, done: true };
-        };
-        const next = () => {
-            if (stopped)
-                return stop();
-            const res = this.read();
-            if (res !== null)
-                return Promise.resolve({ done: false, value: res });
-            if (this[EOF])
-                return stop();
-            let resolve;
-            let reject;
-            const onerr = (er) => {
-                this.off('data', ondata);
-                this.off('end', onend);
-                this.off(DESTROYED, ondestroy);
-                stop();
-                reject(er);
-            };
-            const ondata = (value) => {
-                this.off('error', onerr);
-                this.off('end', onend);
-                this.off(DESTROYED, ondestroy);
-                this.pause();
-                resolve({ value, done: !!this[EOF] });
-            };
-            const onend = () => {
-                this.off('error', onerr);
-                this.off('data', ondata);
-                this.off(DESTROYED, ondestroy);
-                stop();
-                resolve({ done: true, value: undefined });
-            };
-            const ondestroy = () => onerr(new Error('stream destroyed'));
-            return new Promise((res, rej) => {
-                reject = rej;
-                resolve = res;
-                this.once(DESTROYED, ondestroy);
-                this.once('error', onerr);
-                this.once('end', onend);
-                this.once('data', ondata);
-            });
-        };
-        return {
-            next,
-            throw: stop,
-            return: stop,
-            [Symbol.asyncIterator]() {
-                return this;
-            },
-            [Symbol.asyncDispose]: async () => { },
-        };
-    }
-    /**
-     * Synchronous `for of` iteration.
-     *
-     * The iteration will terminate when the internal buffer runs out, even
-     * if the stream has not yet terminated.
-     */
-    [Symbol.iterator]() {
-        // set this up front, in case the consumer doesn't call next()
-        // right away.
-        this[DISCARDED] = false;
-        let stopped = false;
-        const stop = () => {
-            this.pause();
-            this.off(ERROR, stop);
-            this.off(DESTROYED, stop);
-            this.off('end', stop);
-            stopped = true;
-            return { done: true, value: undefined };
-        };
-        const next = () => {
-            if (stopped)
-                return stop();
-            const value = this.read();
-            return value === null ? stop() : { done: false, value };
-        };
-        this.once('end', stop);
-        this.once(ERROR, stop);
-        this.once(DESTROYED, stop);
-        return {
-            next,
-            throw: stop,
-            return: stop,
-            [Symbol.iterator]() {
-                return this;
-            },
-            [Symbol.dispose]: () => { },
-        };
-    }
-    /**
-     * Destroy a stream, preventing it from being used for any further purpose.
-     *
-     * If the stream has a `close()` method, then it will be called on
-     * destruction.
-     *
-     * After destruction, any attempt to write data, read data, or emit most
-     * events will be ignored.
-     *
-     * If an error argument is provided, then it will be emitted in an
-     * 'error' event.
-     */
-    destroy(er) {
-        if (this[DESTROYED]) {
-            if (er)
-                this.emit('error', er);
-            else
-                this.emit(DESTROYED);
-            return this;
-        }
-        this[DESTROYED] = true;
-        this[DISCARDED] = true;
-        // throw away all buffered data, it's never coming out
-        this[BUFFER].length = 0;
-        this[BUFFERLENGTH] = 0;
-        const wc = this;
-        if (typeof wc.close === 'function' && !this[CLOSED])
-            wc.close();
-        if (er)
-            this.emit('error', er);
-        // if no error to emit, still reject pending promises
-        else
-            this.emit(DESTROYED);
-        return this;
-    }
-    /**
-     * Alias for {@link isStream}
-     *
-     * Former export location, maintained for backwards compatibility.
-     *
-     * @deprecated
-     */
-    static get isStream() {
-        return isStream;
-    }
-}
-//# sourceMappingURL=index.js.map
 ;// CONCATENATED MODULE: ./node_modules/path-scurry/dist/esm/index.js
-
 
 
 
@@ -61706,7 +60672,6 @@ class Minipass extends external_node_events_.EventEmitter {
 const realpathSync = external_fs_namespaceObject.realpathSync.native;
 // TODO: test perf of fs/promises realpath vs realpathCB,
 // since the promises one uses realpath.native
-
 
 const defaultFS = {
     lstatSync: external_fs_namespaceObject.lstatSync,
@@ -61722,14 +60687,14 @@ const defaultFS = {
     },
 };
 // if they just gave us require('fs') then use our default
-const fsFromOption = (fsOption) => !fsOption || fsOption === defaultFS || fsOption === external_node_fs_namespaceObject_0 ?
-    defaultFS
+const fsFromOption = (fsOption) => !fsOption || fsOption === defaultFS || fsOption === external_node_fs_namespaceObject_0
+    ? defaultFS
     : {
         ...defaultFS,
         ...fsOption,
         promises: {
             ...defaultFS.promises,
-            ...(fsOption.promises),
+            ...fsOption.promises,
         },
     };
 // turn something like //?/c:/ into c:\, and //?/UNC/host/share/ or
@@ -61752,6 +60717,8 @@ const longDrivePrefix = /^[\\/]{2}\?[\\/](?=[a-z]:)/i;
 const longUncPrefix = /^[\\/]{2}\?[\\/]unc(?=[\\/][^\\/]+[\\/][^\\/])/i;
 // windows paths are separated by either / or \
 const eitherSep = /[\\/]/;
+// A drive letter without a following separator is relative to that drive.
+const driveRelative = /^[a-z]:(?:$|[^\\/])/i;
 const UNKNOWN = 0; // may not even exist, for all we know
 const IFIFO = 0b0001;
 const IFCHR = 0b0010;
@@ -61779,67 +60746,76 @@ const ENOREADLINK = 0b0001_0000_0000;
 const ENOREALPATH = 0b0010_0000_0000;
 const ENOCHILD = ENOTDIR | ENOENT | ENOREALPATH;
 const TYPEMASK = 0b0011_1111_1111;
-const entToType = (s) => s.isFile() ? IFREG
-    : s.isDirectory() ? IFDIR
-        : s.isSymbolicLink() ? IFLNK
-            : s.isCharacterDevice() ? IFCHR
-                : s.isBlockDevice() ? IFBLK
-                    : s.isSocket() ? IFSOCK
-                        : s.isFIFO() ? IFIFO
+const entToType = (s) => s.isFile()
+    ? IFREG
+    : s.isDirectory()
+        ? IFDIR
+        : s.isSymbolicLink()
+            ? IFLNK
+            : s.isCharacterDevice()
+                ? IFCHR
+                : s.isBlockDevice()
+                    ? IFBLK
+                    : s.isSocket()
+                        ? IFSOCK
+                        : s.isFIFO()
+                            ? IFIFO
                             : UNKNOWN;
-// normalize unicode path names
-const normalizeCache = new I({ max: 2 ** 12 });
-const esm_normalize = (s) => {
-    const c = normalizeCache.get(s);
-    if (c)
-        return c;
-    const n = s.normalize('NFKD');
-    normalizeCache.set(s, n);
-    return n;
+// normalize unicode path names. NFKD does not change ASCII strings.
+const nonAscii = /[^\x00-\x7f]/;
+const esm_normalize = (s) => nonAscii.test(s) ? s.normalize('NFKD') : s;
+const normalizeNocase = (s) => esm_normalize(s.toLowerCase());
+// max count of resolve() results to keep for each PathScurry
+const RESOLVE_CACHE_MAX = 256;
+const resolveCacheSet = (cache, key, value) => {
+    if (cache.size >= RESOLVE_CACHE_MAX)
+        cache.clear();
+    cache.set(key, value);
 };
-const normalizeNocaseCache = new I({ max: 2 ** 12 });
-const normalizeNocase = (s) => {
-    const c = normalizeNocaseCache.get(s);
-    if (c)
-        return c;
-    const n = esm_normalize(s.toLowerCase());
-    normalizeNocaseCache.set(s, n);
-    return n;
-};
-/**
- * An LRUCache for storing resolved path strings or Path objects.
- * @internal
- */
-class ResolveCache extends I {
-    constructor() {
-        super({ max: 256 });
-    }
-}
 // In order to prevent blowing out the js heap by allocating hundreds of
-// thousands of Path entries when walking extremely large trees, the "children"
-// in this tree are represented by storing an array of Path entries in an
-// LRUCache, indexed by the parent.  At any time, Path.children() may return an
-// empty array, indicating that it doesn't know about any of its children, and
-// thus has to rebuild that cache.  This is fine, it just means that we don't
-// benefit as much from having the cached entries, but huge directory walks
-// don't blow out the stack, and smaller ones are still as fast as possible.
+// thousands of Path entries when walking extremely large trees, a Path
+// only keeps its array of child entries while it is in the
+// ChildrenCache.  At any time, Path.children() may return an empty
+// array, indicating that it doesn't know about any of its children, and
+// thus has to rebuild that list.  This is fine, it just means that we
+// don't benefit as much from having the cached entries, but huge
+// directory walks don't blow out the heap, and smaller ones are still as
+// fast as possible.
 //
-//It does impose some complexity when building up the readdir data, because we
-//need to pass a reference to the children array that we started with.
+// It does impose some complexity when building up the readdir data,
+// because we need to pass a reference to the children array that we
+// started with.
 /**
- * an LRUCache for storing child entries.
+ * Tracks which Path objects keep their child entries.
+ *
+ * Paths are held in two generations. A Path joins the young generation
+ * when its children are created or used. When the young generation
+ * holds more than `max` Paths, the old generation drops its children,
+ * and the young generation becomes the old one. Thus, the `max` most
+ * recently used directories always keep their children, and no more
+ * than `2 * max` do.
+ *
  * @internal
  */
-class ChildrenCache extends I {
-    constructor(maxSize = 16 * 1024) {
-        super({
-            maxSize,
-            // parent + children
-            sizeCalculation: a => a.length + 1,
-        });
+class ChildrenCache {
+    max;
+    gen = 1;
+    young = [];
+    old = [];
+    constructor(max = 16 * 1024) {
+        this.max = max;
     }
 }
+const noChildren = () => Object.assign([], { provisional: 0 });
+// count of child entries where a lookup by name uses the index
+const INDEX_MIN = 16;
 const setAsCwd = Symbol('PathScurry setAsCwd');
+const makeEntry = Symbol('PathScurry makeEntry');
+/**
+ * The number of entries that {@link PathScurryBase.iterate} holds before
+ * it waits for the consumer to take some.
+ */
+const ITERATE_BUFFER = 1024;
 /**
  * Path objects are sort of like a super-powered
  * {@link https://nodejs.org/docs/latest/api/fs.html#class-fsdirent fs.Dirent}
@@ -61865,107 +60841,72 @@ class PathBase {
      */
     name;
     /**
-     * the Path entry corresponding to the path root.
-     *
-     * @internal
-     */
-    root;
-    /**
-     * All roots found within the current PathScurry family
-     *
-     * @internal
-     */
-    roots;
-    /**
      * a reference to the parent path, or undefined in the case of root entries
      *
      * @internal
      */
     parent;
     /**
-     * boolean indicating whether paths are compared case-insensitively
-     * @internal
-     */
-    nocase;
-    /**
      * boolean indicating that this path is the current working directory
      * of the PathScurry collection that contains it.
      */
     isCWD = false;
-    // potential default fs override
-    #fs;
-    // Stats fields
-    #dev;
+    #ctx;
+    // the result of the most recent successful lstat()
+    #stat;
     get dev() {
-        return this.#dev;
+        return this.#stat?.dev;
     }
-    #mode;
     get mode() {
-        return this.#mode;
+        return this.#stat?.mode;
     }
-    #nlink;
     get nlink() {
-        return this.#nlink;
+        return this.#stat?.nlink;
     }
-    #uid;
     get uid() {
-        return this.#uid;
+        return this.#stat?.uid;
     }
-    #gid;
     get gid() {
-        return this.#gid;
+        return this.#stat?.gid;
     }
-    #rdev;
     get rdev() {
-        return this.#rdev;
+        return this.#stat?.rdev;
     }
-    #blksize;
     get blksize() {
-        return this.#blksize;
+        return this.#stat?.blksize;
     }
-    #ino;
     get ino() {
-        return this.#ino;
+        return this.#stat?.ino;
     }
-    #size;
     get size() {
-        return this.#size;
+        return this.#stat?.size;
     }
-    #blocks;
     get blocks() {
-        return this.#blocks;
+        return this.#stat?.blocks;
     }
-    #atimeMs;
     get atimeMs() {
-        return this.#atimeMs;
+        return this.#stat?.atimeMs;
     }
-    #mtimeMs;
     get mtimeMs() {
-        return this.#mtimeMs;
+        return this.#stat?.mtimeMs;
     }
-    #ctimeMs;
     get ctimeMs() {
-        return this.#ctimeMs;
+        return this.#stat?.ctimeMs;
     }
-    #birthtimeMs;
     get birthtimeMs() {
-        return this.#birthtimeMs;
+        return this.#stat?.birthtimeMs;
     }
-    #atime;
     get atime() {
-        return this.#atime;
+        return this.#stat?.atime;
     }
-    #mtime;
     get mtime() {
-        return this.#mtime;
+        return this.#stat?.mtime;
     }
-    #ctime;
     get ctime() {
-        return this.#ctime;
+        return this.#stat?.ctime;
     }
-    #birthtime;
     get birthtime() {
-        return this.#birthtime;
+        return this.#stat?.birthtime;
     }
     #matchName;
     #depth;
@@ -61974,7 +60915,8 @@ class PathBase {
     #relative;
     #relativePosix;
     #type;
-    #children;
+    #kids;
+    #kidsGen = 0;
     #linkTarget;
     #realpath;
     /**
@@ -61986,7 +60928,6 @@ class PathBase {
     get parentPath() {
         return (this.parent || this).fullpath();
     }
-    /* c8 ignore start */
     /**
      * Deprecated alias for Dirent['parentPath'] Somewhat counterintuitively,
      * this property refers to the *parent* path, not the path object itself.
@@ -61994,33 +60935,58 @@ class PathBase {
      * @deprecated
      */
     get path() {
+        // ubq: not measured: a deprecated alias of parentPath
         return this.parentPath;
     }
-    /* c8 ignore stop */
     /**
      * Do not create new Path objects directly.  They should always be accessed
      * via the PathScurry class or other methods on the Path class.
      *
      * @internal
      */
-    constructor(name, type = UNKNOWN, root, roots, nocase, children, opts) {
+    constructor(name, type, from, fullpath) {
         this.name = name;
-        this.#matchName = nocase ? normalizeNocase(name) : esm_normalize(name);
         this.#type = type & TYPEMASK;
-        this.nocase = nocase;
-        this.roots = roots;
-        this.root = root || this;
-        this.#children = children;
-        this.#fullpath = opts.fullpath;
-        this.#relative = opts.relative;
-        this.#relativePosix = opts.relativePosix;
-        this.parent = opts.parent;
-        if (this.parent) {
-            this.#fs = this.parent.#fs;
+        this.#fullpath = fullpath;
+        if (#ctx in from) {
+            this.parent = from;
+            this.#ctx = from.#ctx;
         }
         else {
-            this.#fs = fsFromOption(opts.fs);
+            this.#ctx = {
+                root: this,
+                roots: from.roots,
+                nocase: from.nocase,
+                children: from.children,
+                fs: from.fs,
+            };
         }
+        this.#matchName = this.#ctx.nocase
+            ? normalizeNocase(name)
+            : esm_normalize(name);
+    }
+    /**
+     * the Path entry corresponding to the path root.
+     *
+     * @internal
+     */
+    get root() {
+        return this.#ctx.root;
+    }
+    /**
+     * All roots found within the current PathScurry family
+     *
+     * @internal
+     */
+    get roots() {
+        return this.#ctx.roots;
+    }
+    /**
+     * boolean indicating whether paths are compared case-insensitively
+     * @internal
+     */
+    get nocase() {
+        return this.#ctx.nocase;
     }
     /**
      * The file system methods that this Path uses, for a new root on
@@ -62029,7 +60995,7 @@ class PathBase {
      * @internal
      */
     get fs() {
-        return this.#fs;
+        return this.#ctx.fs;
     }
     /**
      * Returns the depth of the Path object from its root.
@@ -62044,12 +61010,6 @@ class PathBase {
         return (this.#depth = this.parent.depth() + 1);
     }
     /**
-     * @internal
-     */
-    childrenCache() {
-        return this.#children;
-    }
-    /**
      * Get the Path object referenced by the string path, resolved from this Path
      */
     resolve(path) {
@@ -62059,12 +61019,14 @@ class PathBase {
         const rootPath = this.getRootString(path);
         const dir = path.substring(rootPath.length);
         const dirParts = dir.split(this.splitSep);
-        const result = rootPath ?
-            this.getRoot(rootPath).#resolveParts(dirParts)
+        const result = rootPath
+            ? this.getRoot(rootPath).#resolveParts(dirParts)
             : this.#resolveParts(dirParts);
         return result;
     }
     #resolveParts(dirParts) {
+        // p is a cursor that starts at this Path, not an alias for it.
+        // oxlint-disable-next-line typescript/no-this-alias
         let p = this;
         for (const part of dirParts) {
             p = p.child(part);
@@ -62080,14 +61042,39 @@ class PathBase {
      * @internal
      */
     children() {
-        const cached = this.#children.get(this);
+        const children = this.#children();
+        if (children.holes)
+            this.#fill(children);
+        return children;
+    }
+    // the children array, which can have entries with no Path object
+    #children() {
+        const cached = this.#kids;
         if (cached) {
+            if (this.#kidsGen !== this.#ctx.children.gen)
+                this.#keepChildren();
             return cached;
         }
-        const children = Object.assign([], { provisional: 0 });
-        this.#children.set(this, children);
+        const children = [];
+        children.provisional = 0;
+        this.#kids = children;
         this.#type &= ~READDIR_CALLED;
+        this.#keepChildren();
         return children;
+    }
+    // add to the young generation of the ChildrenCache
+    #keepChildren() {
+        const cache = this.#ctx.children;
+        this.#kidsGen = cache.gen;
+        if (cache.young.push(this) > cache.max) {
+            for (const p of cache.old) {
+                if (p.#kidsGen !== cache.gen)
+                    p.#kids = undefined;
+            }
+            cache.old = cache.young;
+            cache.young = [];
+            cache.gen++;
+        }
     }
     /**
      * Resolves a path portion and returns or creates the child Path.
@@ -62111,28 +61098,46 @@ class PathBase {
         }
         // find the child
         const children = this.children();
-        const name = this.nocase ? normalizeNocase(pathPart) : esm_normalize(pathPart);
-        for (const p of children) {
-            if (p.#matchName === name) {
+        const name = this.#ctx.nocase
+            ? normalizeNocase(pathPart)
+            : esm_normalize(pathPart);
+        let index = children.index;
+        if (!index && children.length >= INDEX_MIN) {
+            index = children.index = new Map();
+            for (const p of children)
+                index.set(p.#matchName, p);
+        }
+        if (index) {
+            const p = index.get(name);
+            if (p)
                 return p;
+        }
+        else {
+            for (const p of children) {
+                if (p.#matchName === name) {
+                    return p;
+                }
             }
         }
         // didn't find it, create provisional child, since it might not
         // actually exist.  If we know the parent isn't a dir, then
         // in fact it CAN'T exist.
         const s = this.parent ? this.sep : '';
-        const fullpath = this.#fullpath ? this.#fullpath + s + pathPart : undefined;
-        const pchild = this.newChild(pathPart, UNKNOWN, {
-            ...opts,
-            parent: this,
-            fullpath,
-        });
+        const fullpath = this.#fullpath
+            ? this.#fullpath + s + pathPart
+            : undefined;
+        const pchild = this.newChild(pathPart, UNKNOWN, fullpath);
+        if (opts) {
+            pchild.#relative = opts.relative;
+            pchild.#relativePosix = opts.relativePosix;
+        }
         if (!this.canReaddir()) {
             pchild.#type |= ENOENT;
         }
         // don't have to update provisional, because if we have real children,
         // then provisional is set to children.length, otherwise a lower number
         children.push(pchild);
+        index?.set(name, pchild);
         return pchild;
     }
     /**
@@ -62203,12 +61208,7 @@ class PathBase {
             return (this.#fullpathPosix = this.fullpath());
         if (!this.parent) {
             const p = this.fullpath().replace(/\\/g, '/');
-            if (/^[a-z]:\//i.test(p)) {
-                return (this.#fullpathPosix = `//?/${p}`);
-            }
-            else {
-                return (this.#fullpathPosix = p);
-            }
+            return (this.#fullpathPosix = /^[a-z]:\//i.test(p) ? `//?/${p}` : p);
         }
         const p = this.parent;
         const pfpp = p.fullpathPosix();
@@ -62229,16 +61229,24 @@ class PathBase {
         return this[`is${type}`]();
     }
     getType() {
-        return (this.isUnknown() ? 'Unknown'
-            : this.isDirectory() ? 'Directory'
-                : this.isFile() ? 'File'
-                    : this.isSymbolicLink() ? 'SymbolicLink'
-                        : this.isFIFO() ? 'FIFO'
-                            : this.isCharacterDevice() ? 'CharacterDevice'
-                                : this.isBlockDevice() ? 'BlockDevice'
-                                    : /* c8 ignore start */ this.isSocket() ? 'Socket'
-                                        : 'Unknown');
-        /* c8 ignore stop */
+        return this.isUnknown()
+            ? 'Unknown'
+            : this.isDirectory()
+                ? 'Directory'
+                : this.isFile()
+                    ? 'File'
+                    : this.isSymbolicLink()
+                        ? 'SymbolicLink'
+                        : this.isFIFO()
+                            ? 'FIFO'
+                            : this.isCharacterDevice()
+                                ? 'CharacterDevice'
+                                : this.isBlockDevice()
+                                    ? 'BlockDevice'
+                                    : this.isSocket()
+                                        ? 'Socket'
+                                        : // ubq: not measured: isUnknown() is the first check
+                                            'Unknown';
     }
     /**
      * Is the Path a regular file?
@@ -62323,8 +61331,58 @@ class PathBase {
      * readdir() has been called recently enough to still be valid.
      */
     readdirCached() {
-        const children = this.children();
-        return children.slice(0, children.provisional);
+        return this.#entries(this.children());
+    }
+    // the Path objects of the entries that a readdir gave
+    #entries(c) {
+        if (c.holes)
+            this.#fill(c);
+        return c.slice(0, c.provisional);
+    }
+    // make the Path object of each entry that does not have one
+    #fill(c) {
+        const n = c.names.length;
+        for (let i = 0; i < n; i++) {
+            if (!c[i])
+                this[makeEntry](c, i);
+        }
+    }
+    /**
+     * Make the Path object for entry `i` of a children array that
+     * has no Path object for it.
+     *
+     * @internal
+     */
+    [makeEntry](c, i) {
+        const child = this.#newEntry(c.names[i], c.types[i]);
+        c[i] = child;
+        c.holes--;
+        return child;
+    }
+    // a new child with the name and type that a readdir gave
+    #newEntry(name, type) {
+        const child = this.newChild(name, type);
+        if (type !== IFDIR && type !== IFLNK && type !== UNKNOWN) {
+            child.#type |= ENOTDIR;
+        }
+        return child;
+    }
+    // The object that gives the entries of a children array. If the
+    // array does not have the names of its entries, then it has a Path
+    // object for each of them, so get the names from those.
+    #dirEntries(c) {
+        const n = c.provisional;
+        if (c.names?.length !== n) {
+            const names = (c.names = new Array(n));
+            const types = (c.types = new Array(n));
+            for (let i = 0; i < n; i++) {
+                const p = c[i];
+                names[i] = p.name;
+                types[i] = p.#type & IFMT;
+            }
+            c.holes = 0;
+        }
+        return new DirEntries(this, c, this.#ctx.nocase);
     }
     /**
      * Return true if it's worth trying to readlink.  Ie, we don't (yet) have
@@ -62371,8 +61429,8 @@ class PathBase {
      * directly.
      */
     isNamed(n) {
-        return !this.nocase ?
-            this.#matchName === esm_normalize(n)
+        return !this.#ctx.nocase
+            ? this.#matchName === esm_normalize(n)
             : this.#matchName === normalizeNocase(n);
     }
     /**
@@ -62391,14 +61449,12 @@ class PathBase {
         if (!this.canReadlink()) {
             return undefined;
         }
-        /* c8 ignore start */
-        // already covered by the canReadlink test, here for ts grumples
+        // ubq: not measured: canReadlink() is false for a root
         if (!this.parent) {
             return undefined;
         }
-        /* c8 ignore stop */
         try {
-            const read = await this.#fs.promises.readlink(this.fullpath());
+            const read = await this.#ctx.fs.promises.readlink(this.fullpath());
             const linkTarget = (await this.parent.realpath())?.resolve(read);
             if (linkTarget) {
                 return (this.#linkTarget = linkTarget);
@@ -62420,14 +61476,12 @@ class PathBase {
         if (!this.canReadlink()) {
             return undefined;
         }
-        /* c8 ignore start */
-        // already covered by the canReadlink test, here for ts grumples
+        // ubq: not measured: canReadlink() is false for a root
         if (!this.parent) {
             return undefined;
         }
-        /* c8 ignore stop */
         try {
-            const read = this.#fs.readlinkSync(this.fullpath());
+            const read = this.#ctx.fs.readlinkSync(this.fullpath());
             const linkTarget = this.parent.realpathSync()?.resolve(read);
             if (linkTarget) {
                 return (this.#linkTarget = linkTarget);
@@ -62473,10 +61527,9 @@ class PathBase {
         // this *should* be impossible, since any children created
         // after it's been marked ENOTDIR should be marked ENOENT,
         // so it won't even get to this point.
-        /* c8 ignore start */
+        // ubq: not measured: the entry is ENOENT before this point
         if (this.#type & ENOTDIR)
             return;
-        /* c8 ignore stop */
         let t = this.#type;
         // this could happen if we stat a dir, then delete it,
         // then try to read it or one of its children.
@@ -62498,15 +61551,13 @@ class PathBase {
         }
     }
     #lstatFail(code = '') {
-        // Windows just raises ENOENT in this case, disable for win CI
-        /* c8 ignore start */
+        // ubq: not measured: Windows gives ENOENT in this case
         if (code === 'ENOTDIR') {
             // already know it has a parent by this point
             const p = this.parent;
             p.#markENOTDIR();
         }
         else if (code === 'ENOENT') {
-            /* c8 ignore stop */
             this.#markENOENT();
         }
     }
@@ -62522,58 +61573,75 @@ class PathBase {
             ter &= IFMT_UNKNOWN;
         }
         this.#type = ter;
-        // windows just gets ENOENT in this case.  We do cover the case,
-        // just disabled because it's impossible on Windows CI
-        /* c8 ignore start */
+        // ubq: not measured: Windows gives ENOENT in this case
         if (code === 'ENOTDIR' && this.parent) {
             this.parent.#markENOTDIR();
         }
-        /* c8 ignore stop */
     }
-    #readdirAddChild(e, c) {
-        return (this.#readdirMaybePromoteChild(e, c) ||
-            this.#readdirAddNewChild(e, c));
-    }
-    #readdirAddNewChild(e, c) {
-        // alloc new entry at head, so it's never provisional
-        const type = entToType(e);
-        const child = this.newChild(e.name, type, { parent: this });
-        const ifmt = child.#type & IFMT;
-        if (ifmt !== IFDIR && ifmt !== IFLNK && ifmt !== UNKNOWN) {
-            child.#type |= ENOTDIR;
+    // add the entries that a readdir gave
+    #readdirEntries(entries, c) {
+        // another read of the directory got the entries first
+        if (c.provisional)
+            return;
+        if (c.provisional < c.length) {
+            this.#readdirPromote(entries, c);
         }
-        c.unshift(child);
-        c.provisional++;
-        return child;
+        else {
+            for (const e of entries)
+                this.#readdirAddNewChild(e, c);
+        }
+        this.#readdirSuccess(c);
     }
-    #readdirMaybePromoteChild(e, c) {
-        for (let p = c.provisional; p < c.length; p++) {
-            const pchild = c[p];
-            const name = this.nocase ? normalizeNocase(e.name) : esm_normalize(e.name);
-            if (name !== pchild.#matchName) {
+    // Add entries when the list has provisional children. An entry with
+    // the name of a provisional child makes that child real.
+    #readdirPromote(entries, c) {
+        const provisional = new Map();
+        for (let i = c.provisional; i < c.length; i++) {
+            const p = c[i];
+            provisional.set(p.#matchName, p);
+        }
+        c.length = c.provisional;
+        for (const e of entries) {
+            const name = this.#ctx.nocase
+                ? normalizeNocase(e.name)
+                : esm_normalize(e.name);
+            const p = provisional.get(name);
+            if (!p) {
+                this.#readdirAddNewChild(e, c);
                 continue;
             }
-            return this.#readdirPromoteChild(e, pchild, p, c);
-        }
-    }
-    #readdirPromoteChild(e, p, index, c) {
-        const v = p.name;
-        // retain any other flags, but set ifmt from dirent
-        p.#type = (p.#type & IFMT_UNKNOWN) | entToType(e);
-        // case sensitivity fixing when we learn the true name.
-        if (v !== e.name)
+            provisional.delete(name);
+            // retain any other flags, but set ifmt from dirent
+            p.#type = (p.#type & IFMT_UNKNOWN) | entToType(e);
+            // case sensitivity fixing when we learn the true name.
             p.name = e.name;
-        // just advance provisional index (potentially off the list),
-        // otherwise we have to splice/pop it out and re-insert at head
-        if (index !== c.provisional) {
-            if (index === c.length - 1)
-                c.pop();
-            else
-                c.splice(index, 1);
-            c.unshift(p);
+            c.provisional = c.push(p);
         }
-        c.provisional++;
-        return p;
+        // the remaining provisional children go after the real ones
+        for (const p of provisional.values())
+            c.push(p);
+    }
+    // only called when the list has no provisional children
+    #readdirAddNewChild(e, c) {
+        const child = this.#newEntry(e.name, entToType(e));
+        c.provisional = c.push(child);
+        c.index?.set(child.#matchName, child);
+    }
+    // Keep the names and types that a readdir gave, and make no Path
+    // objects. A list that has provisional children gets Path objects.
+    #readdirLazy(entries, c) {
+        if (c.length)
+            return this.#readdirEntries(entries, c);
+        const n = entries.length;
+        const names = (c.names = new Array(n));
+        const types = (c.types = new Array(n));
+        for (let i = 0; i < n; i++) {
+            const e = entries[i];
+            names[i] = e.name;
+            types[i] = entToType(e);
+        }
+        c.length = c.provisional = c.holes = n;
+        this.#readdirSuccess(c);
     }
     /**
      * Call lstat() on this Path, and update all known information that can be
@@ -62593,7 +61661,7 @@ class PathBase {
     async lstat() {
         if ((this.#type & ENOENT) === 0) {
             try {
-                this.#applyStat(await this.#fs.promises.lstat(this.fullpath()));
+                this.#applyStat(await this.#ctx.fs.promises.lstat(this.fullpath()));
                 return this;
             }
             catch (er) {
@@ -62607,7 +61675,7 @@ class PathBase {
     lstatSync() {
         if ((this.#type & ENOENT) === 0) {
             try {
-                this.#applyStat(this.#fs.lstatSync(this.fullpath()));
+                this.#applyStat(this.#ctx.fs.lstatSync(this.fullpath()));
                 return this;
             }
             catch (er) {
@@ -62616,25 +61684,7 @@ class PathBase {
         }
     }
     #applyStat(st) {
-        const { atime, atimeMs, birthtime, birthtimeMs, blksize, blocks, ctime, ctimeMs, dev, gid, ino, mode, mtime, mtimeMs, nlink, rdev, size, uid, } = st;
-        this.#atime = atime;
-        this.#atimeMs = atimeMs;
-        this.#birthtime = birthtime;
-        this.#birthtimeMs = birthtimeMs;
-        this.#blksize = blksize;
-        this.#blocks = blocks;
-        this.#ctime = ctime;
-        this.#ctimeMs = ctimeMs;
-        this.#dev = dev;
-        this.#gid = gid;
-        this.#ino = ino;
-        this.#mode = mode;
-        this.#mtime = mtime;
-        this.#mtimeMs = mtimeMs;
-        this.#nlink = nlink;
-        this.#rdev = rdev;
-        this.#size = size;
-        this.#uid = uid;
+        this.#stat = st;
         const ifmt = entToType(st);
         // retain any other flags, but set the ifmt
         this.#type = (this.#type & IFMT_UNKNOWN) | ifmt | LSTAT_CALLED;
@@ -62642,13 +61692,15 @@ class PathBase {
             this.#type |= ENOTDIR;
         }
     }
-    #onReaddirCB = [];
-    #readdirCBInFlight = false;
+    // Callbacks for the readdirCB() or readdirLazyCB() call in flight,
+    // if there is one. Each gets the children array.
+    #onReaddirCB;
     #callOnReaddirCB(children) {
-        this.#readdirCBInFlight = false;
-        const cbs = this.#onReaddirCB.slice();
-        this.#onReaddirCB.length = 0;
-        cbs.forEach(cb => cb(null, children));
+        const cbs = this.#onReaddirCB;
+        this.#onReaddirCB = undefined;
+        // @ts-expect-error: always set while a readdirCB() is in flight
+        for (const cb of cbs)
+            cb(children);
     }
     /**
      * Standard node-style callback interface to get list of directory entries.
@@ -62667,45 +61719,49 @@ class PathBase {
      * zalgo at your peril, the dark pony lord is devious and unforgiving.
      */
     readdirCB(cb, allowZalgo = false) {
-        if (!this.canReaddir()) {
+        this.#readdirCB(c => cb(null, this.#entries(c)), allowZalgo, false);
+    }
+    /**
+     * The same as {@link PathBase.readdirCB}, but the callback gets a
+     * {@link DirEntries} object, and no error argument.
+     *
+     * It does not make a Path object for each entry, so it is faster
+     * when most of the entries only need a test of their name or type.
+     */
+    readdirLazyCB(cb, allowZalgo = false) {
+        this.#readdirCB(c => cb(this.#dirEntries(c)), allowZalgo, true);
+    }
+    #readdirCB(cb, allowZalgo, lazy) {
+        const readable = this.canReaddir();
+        const children = readable ? this.#children() : noChildren();
+        if (!readable || this.calledReaddir()) {
             if (allowZalgo)
-                cb(null, []);
+                cb(children);
             else
-                queueMicrotask(() => cb(null, []));
-            return;
-        }
-        const children = this.children();
-        if (this.calledReaddir()) {
-            const c = children.slice(0, children.provisional);
-            if (allowZalgo)
-                cb(null, c);
-            else
-                queueMicrotask(() => cb(null, c));
+                queueMicrotask(() => cb(children));
             return;
         }
         // don't have to worry about zalgo at this point.
-        this.#onReaddirCB.push(cb);
-        if (this.#readdirCBInFlight) {
+        if (this.#onReaddirCB) {
+            this.#onReaddirCB.push(cb);
             return;
         }
-        this.#readdirCBInFlight = true;
+        this.#onReaddirCB = [cb];
         // else read the directory, fill up children
         // de-provisionalize any provisional children.
         const fullpath = this.fullpath();
-        this.#fs.readdir(fullpath, { withFileTypes: true }, (er, entries) => {
+        this.#ctx.fs.readdir(fullpath, { withFileTypes: true }, (er, entries) => {
             if (er) {
                 this.#readdirFail(er.code);
                 children.provisional = 0;
             }
-            else {
-                // if we didn't get an error, we always get entries.
-                //@ts-ignore
-                for (const e of entries) {
-                    this.#readdirAddChild(e, children);
-                }
-                this.#readdirSuccess(children);
+            else if (lazy) {
+                this.#readdirLazy(entries, children);
             }
-            this.#callOnReaddirCB(children.slice(0, children.provisional));
+            else {
+                this.#readdirEntries(entries, children);
+            }
+            this.#callOnReaddirCB(children);
             return;
         });
     }
@@ -62725,7 +61781,7 @@ class PathBase {
         }
         const children = this.children();
         if (this.calledReaddir()) {
-            return children.slice(0, children.provisional);
+            return this.#entries(children);
         }
         // else read the directory, fill up children
         // de-provisionalize any provisional children.
@@ -62734,17 +61790,13 @@ class PathBase {
             await this.#asyncReaddirInFlight;
         }
         else {
-            /* c8 ignore start */
+            // ubq: not measured: the Promise below replaces this function
             let resolve = () => { };
-            /* c8 ignore stop */
             this.#asyncReaddirInFlight = new Promise(res => (resolve = res));
             try {
-                for (const e of await this.#fs.promises.readdir(fullpath, {
+                this.#readdirEntries(await this.#ctx.fs.promises.readdir(fullpath, {
                     withFileTypes: true,
-                })) {
-                    this.#readdirAddChild(e, children);
-                }
-                this.#readdirSuccess(children);
+                }), children);
             }
             catch (er) {
                 this.#readdirFail(er.code);
@@ -62753,7 +61805,7 @@ class PathBase {
             this.#asyncReaddirInFlight = undefined;
             resolve();
         }
-        return children.slice(0, children.provisional);
+        return this.#entries(children);
     }
     /**
      * synchronous {@link PathBase.readdir}
@@ -62764,41 +61816,57 @@ class PathBase {
         }
         const children = this.children();
         if (this.calledReaddir()) {
-            return children.slice(0, children.provisional);
+            return this.#entries(children);
         }
         // else read the directory, fill up children
         // de-provisionalize any provisional children.
         const fullpath = this.fullpath();
         try {
-            for (const e of this.#fs.readdirSync(fullpath, {
-                withFileTypes: true,
-            })) {
-                this.#readdirAddChild(e, children);
-            }
-            this.#readdirSuccess(children);
+            this.#readdirEntries(this.#ctx.fs.readdirSync(fullpath, { withFileTypes: true }), children);
         }
         catch (er) {
             this.#readdirFail(er.code);
             children.provisional = 0;
         }
-        return children.slice(0, children.provisional);
+        return this.#entries(children);
+    }
+    /**
+     * The same as {@link PathBase.readdirSync}, but returns a
+     * {@link DirEntries} object.
+     *
+     * It does not make a Path object for each entry, so it is faster
+     * when most of the entries only need a test of their name or type.
+     */
+    readdirLazySync() {
+        const readable = this.canReaddir();
+        const children = readable ? this.#children() : noChildren();
+        if (readable && !this.calledReaddir()) {
+            try {
+                this.#readdirLazy(this.#ctx.fs.readdirSync(this.fullpath(), {
+                    withFileTypes: true,
+                }), children);
+            }
+            catch (er) {
+                this.#readdirFail(er.code);
+                children.provisional = 0;
+            }
+        }
+        return this.#dirEntries(children);
     }
     canReaddir() {
         if (this.#type & ENOCHILD)
             return false;
         const ifmt = IFMT & this.#type;
-        // we always set ENOTDIR when setting IFMT, so should be impossible
-        /* c8 ignore start */
+        // ubq: not measured: ENOTDIR is always set with IFMT
         if (!(ifmt === UNKNOWN || ifmt === IFDIR || ifmt === IFLNK)) {
             return false;
         }
-        /* c8 ignore stop */
         return true;
     }
     shouldWalk(dirs, walkFilter) {
         return ((this.#type & IFDIR) === IFDIR &&
             !(this.#type & ENOCHILD) &&
-            !dirs.has(this) &&
+            !dirs?.has(this) &&
             (!walkFilter || walkFilter(this)));
     }
     /**
@@ -62816,7 +61884,7 @@ class PathBase {
         if ((ENOREALPATH | ENOREADLINK | ENOENT) & this.#type)
             return undefined;
         try {
-            const rp = await this.#fs.promises.realpath(this.fullpath());
+            const rp = await this.#ctx.fs.promises.realpath(this.fullpath());
             return (this.#realpath = this.resolve(rp));
         }
         catch {
@@ -62832,7 +61900,7 @@ class PathBase {
         if ((ENOREALPATH | ENOREADLINK | ENOENT) & this.#type)
             return undefined;
         try {
-            const rp = this.#fs.realpathSync(this.fullpath());
+            const rp = this.#ctx.fs.realpathSync(this.fullpath());
             return (this.#realpath = this.resolve(rp));
         }
         catch {
@@ -62852,8 +61920,10 @@ class PathBase {
         this.isCWD = true;
         const changed = new Set([]);
         let rp = [];
+        // p is a cursor that starts at this Path, not an alias for it.
+        // oxlint-disable-next-line typescript/no-this-alias
         let p = this;
-        while (p && p.parent) {
+        while (p.parent) {
             changed.add(p);
             p.#relative = rp.join(this.sep);
             p.#relativePosix = rp.join('/');
@@ -62862,11 +61932,120 @@ class PathBase {
         }
         // now un-memoize parents of old cwd
         p = oldCwd;
-        while (p && p.parent && !changed.has(p)) {
+        while (p.parent && !changed.has(p)) {
             p.#relative = undefined;
             p.#relativePosix = undefined;
             p = p.parent;
         }
+    }
+}
+/**
+ * The entries of a directory, from {@link PathBase.readdirLazySync} or
+ * {@link PathBase.readdirLazyCB}.
+ *
+ * Entry `i` is any integer from 0 up to, but not including, `length`.
+ * The object makes the Path object of an entry on the first call to
+ * {@link DirEntries.path} for it. The other methods give the same
+ * answer as the method of that name on the Path object, and do not
+ * make it.
+ */
+class DirEntries {
+    /**
+     * The directory that has the entries.
+     */
+    dir;
+    #children;
+    #names;
+    #types;
+    #nocase;
+    // the last name that isNamed() got, and its normalized form
+    #named;
+    #matchNamed;
+    /**
+     * The count of entries in the directory.
+     */
+    length;
+    /**
+     * Do not create new DirEntries objects directly.
+     *
+     * @internal
+     */
+    constructor(dir, children, nocase) {
+        this.dir = dir;
+        this.#children = children;
+        this.#names = children.names;
+        this.#types = children.types;
+        this.#nocase = nocase;
+        this.length = children.provisional;
+    }
+    /**
+     * The name of entry `i`.
+     *
+     * To test if the entry has a given name, use
+     * {@link DirEntries.isNamed}.
+     */
+    name(i) {
+        return this.#names[i];
+    }
+    /**
+     * The Path object of entry `i`.
+     */
+    path(i) {
+        return this.#children[i] ?? this.dir[makeEntry](this.#children, i);
+    }
+    /**
+     * The Path object of entry `i`, if it has one.
+     */
+    cached(i) {
+        return this.#children[i];
+    }
+    /**
+     * See {@link PathBase.isNamed}
+     */
+    isNamed(i, n) {
+        const p = this.#children[i];
+        if (p)
+            return p.isNamed(n);
+        const name = this.#names[i];
+        if (name === n)
+            return true;
+        if (n !== this.#named) {
+            this.#named = n;
+            this.#matchNamed = this.#nocase ? normalizeNocase(n) : esm_normalize(n);
+        }
+        return ((this.#nocase ? normalizeNocase(name) : esm_normalize(name)) ===
+            this.#matchNamed);
+    }
+    /**
+     * See {@link PathBase.isUnknown}
+     */
+    isUnknown(i) {
+        const p = this.#children[i];
+        return p ? p.isUnknown() : this.#types[i] === UNKNOWN;
+    }
+    /**
+     * See {@link PathBase.isDirectory}
+     */
+    isDirectory(i) {
+        const p = this.#children[i];
+        return p ? p.isDirectory() : this.#types[i] === IFDIR;
+    }
+    /**
+     * See {@link PathBase.isSymbolicLink}
+     */
+    isSymbolicLink(i) {
+        const p = this.#children[i];
+        return p ? p.isSymbolicLink() : this.#types[i] === IFLNK;
+    }
+    /**
+     * See {@link PathBase.canReaddir}
+     */
+    canReaddir(i) {
+        const p = this.#children[i];
+        if (p)
+            return p.canReaddir();
+        const t = this.#types[i];
+        return t === IFDIR || t === IFLNK || t === UNKNOWN;
     }
 }
 /**
@@ -62879,25 +62058,29 @@ class PathWin32 extends PathBase {
     /**
      * Separator for generating path strings.
      */
-    sep = '\\';
+    get sep() {
+        return '\\';
+    }
     /**
      * Separator for parsing path strings.
      */
-    splitSep = eitherSep;
-    /**
-     * Do not create new Path objects directly.  They should always be accessed
-     * via the PathScurry class or other methods on the Path class.
-     *
-     * @internal
-     */
-    constructor(name, type = UNKNOWN, root, roots, nocase, children, opts) {
-        super(name, type, root, roots, nocase, children, opts);
+    get splitSep() {
+        return eitherSep;
     }
     /**
      * @internal
      */
-    newChild(name, type = UNKNOWN, opts = {}) {
-        return new PathWin32(name, type, this.root, this.roots, this.nocase, this.childrenCache(), opts);
+    newChild(name, type = UNKNOWN, fullpath) {
+        return new PathWin32(name, type, this, fullpath);
+    }
+    /** Resolve drive-relative paths before looking up the canonical root. */
+    resolve(path) {
+        if (path && driveRelative.test(path)) {
+            path = this.sameRoot(path.slice(0, 2) + this.sep)
+                ? '.' + this.sep + path.slice(2)
+                : external_node_path_.win32.resolve(this.fullpath(), path);
+        }
+        return super.resolve(path);
     }
     /**
      * @internal
@@ -62945,19 +62128,14 @@ class PathPosix extends PathBase {
     /**
      * separator for parsing path strings
      */
-    splitSep = '/';
+    get splitSep() {
+        return '/';
+    }
     /**
      * separator for generating path strings
      */
-    sep = '/';
-    /**
-     * Do not create new Path objects directly.  They should always be accessed
-     * via the PathScurry class or other methods on the Path class.
-     *
-     * @internal
-     */
-    constructor(name, type = UNKNOWN, root, roots, nocase, children, opts) {
-        super(name, type, root, roots, nocase, children, opts);
+    get sep() {
+        return '/';
     }
     /**
      * @internal
@@ -62974,8 +62152,8 @@ class PathPosix extends PathBase {
     /**
      * @internal
      */
-    newChild(name, type = UNKNOWN, opts = {}) {
-        return new PathPosix(name, type, this.root, this.roots, this.nocase, this.childrenCache(), opts);
+    newChild(name, type = UNKNOWN, fullpath) {
+        return new PathPosix(name, type, this, fullpath);
     }
 }
 /**
@@ -63003,8 +62181,8 @@ class PathScurryBase {
      * The Path entry corresponding to this PathScurry's current working directory.
      */
     cwd;
-    #resolveCache;
-    #resolvePosixCache;
+    #resolveCache = new Map();
+    #resolvePosixCache = new Map();
     #children;
     /**
      * Perform path comparisons case-insensitively.
@@ -63026,39 +62204,32 @@ class PathScurryBase {
             cwd = (0,external_node_url_.fileURLToPath)(cwd);
         }
         // resolve and split root, and then add to the store.
-        // this is the only time we call path.resolve()
+        // Resolve the initial cwd with the platform path implementation.
         const cwdPath = pathImpl.resolve(cwd);
         this.roots = Object.create(null);
         this.rootPath = this.parseRootPath(cwdPath);
-        this.#resolveCache = new ResolveCache();
-        this.#resolvePosixCache = new ResolveCache();
         this.#children = new ChildrenCache(childrenCacheSize);
         const split = cwdPath.substring(this.rootPath.length).split(sep);
         // resolve('/') leaves '', splits to [''], we don't want that.
         if (split.length === 1 && !split[0]) {
             split.pop();
         }
-        /* c8 ignore start */
+        // ubq: not measured: each subclass gives nocase
         if (nocase === undefined) {
             throw new TypeError('must provide nocase setting to PathScurryBase ctor');
         }
-        /* c8 ignore stop */
         this.nocase = nocase;
         this.root = this.newRoot(this.#fs);
         this.roots[this.rootPath] = this.root;
         let prev = this.root;
         let len = split.length - 1;
         const joinSep = pathImpl.sep;
-        let abs = this.rootPath;
-        let sawFirst = false;
         for (const part of split) {
             const l = len--;
             prev = prev.child(part, {
                 relative: new Array(l).fill('..').join(joinSep),
                 relativePosix: new Array(l).fill('..').join('/'),
-                fullpath: (abs += (sawFirst ? '' : joinSep) + part),
             });
-            sawFirst = true;
         }
         this.cwd = prev;
     }
@@ -63107,7 +62278,7 @@ class PathScurryBase {
             return cached;
         }
         const result = this.cwd.resolve(r).fullpath();
-        this.#resolveCache.set(r, result);
+        resolveCacheSet(this.#resolveCache, r, result);
         return result;
     }
     /**
@@ -63139,7 +62310,7 @@ class PathScurryBase {
             return cached;
         }
         const result = this.cwd.resolve(r).fullpathPosix();
-        this.#resolvePosixCache.set(r, result);
+        resolveCacheSet(this.#resolvePosixCache, r, result);
         return result;
     }
     /**
@@ -63208,7 +62379,7 @@ class PathScurryBase {
             opts = entry;
             entry = this.cwd;
         }
-        const { withFileTypes = true } = opts;
+        const { withFileTypes } = opts;
         if (!entry.canReaddir()) {
             return [];
         }
@@ -63314,50 +62485,56 @@ class PathScurryBase {
         if (!filter || filter(entry)) {
             results.push(withFileTypes ? entry : entry.fullpath());
         }
-        const dirs = new Set();
+        // a directory can only be found two times by way of a link
+        const dirs = follow ? new Set() : undefined;
         const walk = (dir, cb) => {
-            dirs.add(dir);
+            dirs?.add(dir);
             dir.readdirCB((er, entries) => {
-                /* c8 ignore start */
-                if (er) {
-                    return cb(er);
-                }
-                /* c8 ignore stop */
-                let len = entries.length;
-                if (!len)
-                    return cb();
-                const next = () => {
-                    if (--len === 0) {
-                        cb();
+                try {
+                    // ubq: not measured: readdirCB gives no error
+                    if (er) {
+                        return cb(er);
                     }
-                };
-                for (const e of entries) {
-                    if (!filter || filter(e)) {
-                        results.push(withFileTypes ? e : e.fullpath());
-                    }
-                    if (follow && e.isSymbolicLink()) {
-                        e.realpath()
-                            .then(r => (r?.isUnknown() ? r.lstat() : r))
-                            .then(r => r?.shouldWalk(dirs, walkFilter) ? walk(r, next) : next());
-                    }
-                    else {
-                        if (e.shouldWalk(dirs, walkFilter)) {
-                            walk(e, next);
+                    let len = entries.length;
+                    if (!len)
+                        return cb();
+                    const next = (er) => {
+                        if (er)
+                            return cb(er);
+                        if (--len === 0) {
+                            cb();
+                        }
+                    };
+                    for (const e of entries) {
+                        if (!filter || filter(e)) {
+                            results.push(withFileTypes ? e : e.fullpath());
+                        }
+                        if (follow && e.isSymbolicLink()) {
+                            e.realpath()
+                                .then(r => (r?.isUnknown() ? r.lstat() : r))
+                                .then(r => r?.shouldWalk(dirs, walkFilter) ? walk(r, next) : next())
+                                .catch(next);
                         }
                         else {
-                            next();
+                            if (e.shouldWalk(dirs, walkFilter)) {
+                                walk(e, next);
+                            }
+                            else {
+                                next();
+                            }
                         }
                     }
+                }
+                catch (er) {
+                    cb(er);
                 }
             }, true); // zalgooooooo
         };
         const start = entry;
         return new Promise((res, rej) => {
             walk(start, er => {
-                /* c8 ignore start */
                 if (er)
                     return rej(er);
-                /* c8 ignore stop */
                 res(results);
             });
         });
@@ -63375,8 +62552,10 @@ class PathScurryBase {
         if (!filter || filter(entry)) {
             results.push(withFileTypes ? entry : entry.fullpath());
         }
-        const dirs = new Set([entry]);
-        for (const dir of dirs) {
+        // a directory can only be found two times by way of a link
+        const dirs = follow ? new Set([entry]) : undefined;
+        const queue = [entry];
+        for (const dir of queue) {
             const entries = dir.readdirSync();
             for (const e of entries) {
                 if (!filter || filter(e)) {
@@ -63390,7 +62569,8 @@ class PathScurryBase {
                         r.lstatSync();
                 }
                 if (r.shouldWalk(dirs, walkFilter)) {
-                    dirs.add(r);
+                    dirs?.add(r);
+                    queue.push(r);
                 }
             }
         }
@@ -63400,26 +62580,179 @@ class PathScurryBase {
      * Support for `for await`
      *
      * Alias for {@link PathScurryBase.iterate}
-     *
-     * Note: As of Node 19, this is very slow, compared to other methods of
-     * walking.  Consider using {@link PathScurryBase.stream} if memory overhead
-     * and backpressure are concerns, or {@link PathScurryBase.walk} if not.
      */
     [Symbol.asyncIterator]() {
         return this.iterate();
     }
-    iterate(entry = this.cwd, options = {}) {
-        // iterating async over the stream is significantly more performant,
-        // especially in the warm-cache scenario, because it buffers up directory
-        // entries in the background instead of waiting for a yield for each one.
+    iterate(entry, opts) {
+        return this.#asyncWalk(entry, opts, false);
+    }
+    iterateBatches(entry, opts) {
+        return this.#asyncWalk(entry, opts, true);
+    }
+    // the walk for iterate() and iterateBatches()
+    #asyncWalk(entry = this.cwd, opts = {}, batches) {
         if (typeof entry === 'string') {
             entry = this.cwd.resolve(entry);
         }
         else if (!(entry instanceof PathBase)) {
-            options = entry;
+            opts = entry;
             entry = this.cwd;
         }
-        return this.stream(entry, options)[Symbol.asyncIterator]();
+        const { withFileTypes = true, follow = false, filter, walkFilter, } = opts;
+        const DONE = { value: undefined, done: true };
+        // entries found, but not taken yet, start at buffer[taken]
+        let buffer = [];
+        let taken = 0;
+        // directories to read start at queue[queued]
+        const queue = [entry];
+        let queued = 0;
+        // a directory can only be found two times by way of a link
+        const dirs = follow ? new Set(queue) : undefined;
+        // count of readdir calls in flight
+        let reading = 0;
+        let pumping = false;
+        let ended = false;
+        let failure;
+        // next() calls that wait for an entry
+        const waiting = [];
+        const take = () => {
+            if (batches) {
+                const value = buffer;
+                buffer = [];
+                return { value, done: false };
+            }
+            const value = buffer[taken++];
+            if (taken === buffer.length) {
+                buffer = [];
+                taken = 0;
+            }
+            else if (taken >= ITERATE_BUFFER && taken * 2 >= buffer.length) {
+                buffer = buffer.slice(taken);
+                taken = 0;
+            }
+            return { value, done: false };
+        };
+        const end = () => {
+            ended = true;
+            for (const w of waiting.splice(0)) {
+                if (failure) {
+                    w.reject(failure.er);
+                    failure = undefined;
+                }
+                else {
+                    w.resolve(DONE);
+                }
+            }
+        };
+        const fail = (er) => {
+            failure = { er };
+            buffer = [];
+            taken = 0;
+            end();
+        };
+        const add = (e) => {
+            if (!filter || filter(e)) {
+                buffer.push(withFileTypes ? e : e.fullpath());
+            }
+        };
+        const onEntries = (entries) => {
+            if (ended)
+                return;
+            try {
+                for (const e of entries) {
+                    add(e);
+                    let r = e;
+                    if (e.isSymbolicLink()) {
+                        // only traverse symlinks when following, never just because
+                        // the realpath happens to be cached from some prior call.
+                        if (!(follow && (r = e.realpathCached())))
+                            continue;
+                    }
+                    if (r.shouldWalk(dirs, walkFilter)) {
+                        dirs?.add(r);
+                        queue.push(r);
+                    }
+                }
+            }
+            catch (er) {
+                return fail(er);
+            }
+            reading--;
+            pump();
+        };
+        const onReaddir = (_, entries) => {
+            if (follow) {
+                const realpaths = [];
+                for (const e of entries) {
+                    if (e.isSymbolicLink()) {
+                        realpaths.push(e.realpath().then(r => (r?.isUnknown() ? r.lstat() : r)));
+                    }
+                }
+                if (realpaths.length) {
+                    void Promise.all(realpaths).then(() => onEntries(entries));
+                    return;
+                }
+            }
+            onEntries(entries);
+        };
+        // Give entries to the next() calls that wait for them, and read
+        // directories until the buffer is full. A cached readdirCB() calls
+        // back before it returns, and that call to pump() does nothing,
+        // because this loop is still in progress.
+        const pump = () => {
+            if (pumping)
+                return;
+            pumping = true;
+            while (!ended) {
+                while (waiting.length && taken < buffer.length) {
+                    waiting.shift()?.resolve(take());
+                }
+                const dir = queue[queued];
+                if (!dir || buffer.length - taken >= ITERATE_BUFFER)
+                    break;
+                queued++;
+                reading++;
+                dir.readdirCB(onReaddir, true);
+            }
+            pumping = false;
+            if (!ended &&
+                reading === 0 &&
+                queued === queue.length &&
+                taken === buffer.length) {
+                end();
+            }
+        };
+        add(entry);
+        return {
+            next() {
+                if (failure) {
+                    const { er } = failure;
+                    failure = undefined;
+                    return Promise.reject(er);
+                }
+                if (taken < buffer.length) {
+                    const result = take();
+                    pump();
+                    return Promise.resolve(result);
+                }
+                if (ended)
+                    return Promise.resolve(DONE);
+                return new Promise((resolve, reject) => {
+                    waiting.push({ resolve, reject });
+                    pump();
+                });
+            },
+            return() {
+                buffer = [];
+                taken = 0;
+                end();
+                return Promise.resolve(DONE);
+            },
+            [Symbol.asyncIterator]() {
+                return this;
+            },
+        };
     }
     /**
      * Iterating over a PathScurry performs a synchronous walk.
@@ -63429,7 +62762,7 @@ class PathScurryBase {
     [Symbol.iterator]() {
         return this.iterateSync();
     }
-    *iterateSync(entry = this.cwd, opts = {}) {
+    iterateSync(entry = this.cwd, opts = {}) {
         if (typeof entry === 'string') {
             entry = this.cwd.resolve(entry);
         }
@@ -63438,163 +62771,64 @@ class PathScurryBase {
             entry = this.cwd;
         }
         const { withFileTypes = true, follow = false, filter, walkFilter, } = opts;
-        if (!filter || filter(entry)) {
-            yield withFileTypes ? entry : entry.fullpath();
-        }
-        const dirs = new Set([entry]);
-        for (const dir of dirs) {
-            const entries = dir.readdirSync();
-            for (const e of entries) {
-                if (!filter || filter(e)) {
-                    yield withFileTypes ? e : e.fullpath();
-                }
-                let r = e;
-                if (e.isSymbolicLink()) {
-                    if (!(follow && (r = e.realpathSync())))
-                        continue;
-                    if (r.isUnknown())
-                        r.lstatSync();
-                }
-                if (r.shouldWalk(dirs, walkFilter)) {
-                    dirs.add(r);
-                }
-            }
-        }
-    }
-    stream(entry = this.cwd, opts = {}) {
-        if (typeof entry === 'string') {
-            entry = this.cwd.resolve(entry);
-        }
-        else if (!(entry instanceof PathBase)) {
-            opts = entry;
-            entry = this.cwd;
-        }
-        const { withFileTypes = true, follow = false, filter, walkFilter, } = opts;
-        const results = new Minipass({ objectMode: true });
-        if (!filter || filter(entry)) {
-            results.write(withFileTypes ? entry : entry.fullpath());
-        }
-        const dirs = new Set();
-        const queue = [entry];
-        let processing = 0;
-        const process = () => {
-            let paused = false;
-            while (!paused) {
-                const dir = queue.shift();
-                if (!dir) {
-                    if (processing === 0)
-                        results.end();
-                    return;
-                }
-                processing++;
-                dirs.add(dir);
-                const onReaddir = (er, entries, didRealpaths = false) => {
-                    /* c8 ignore start */
-                    if (er)
-                        return results.emit('error', er);
-                    /* c8 ignore stop */
-                    if (follow && !didRealpaths) {
-                        const promises = [];
-                        for (const e of entries) {
-                            if (e.isSymbolicLink()) {
-                                promises.push(e
-                                    .realpath()
-                                    .then((r) => r?.isUnknown() ? r.lstat() : r));
-                            }
-                        }
-                        if (promises.length) {
-                            Promise.all(promises).then(() => onReaddir(null, entries, true));
-                            return;
-                        }
-                    }
-                    for (const e of entries) {
-                        if (e && (!filter || filter(e))) {
-                            if (!results.write(withFileTypes ? e : e.fullpath())) {
-                                paused = true;
-                            }
-                        }
-                    }
-                    processing--;
-                    for (const e of entries) {
-                        const r = e.realpathCached() || e;
-                        if (r.shouldWalk(dirs, walkFilter)) {
-                            queue.push(r);
-                        }
-                    }
-                    if (paused && !results.flowing) {
-                        results.once('drain', process);
-                    }
-                    else if (!sync) {
-                        process();
-                    }
-                };
-                // zalgo containment
-                let sync = true;
-                dir.readdirCB(onReaddir, true);
-                sync = false;
-            }
-        };
-        process();
-        return results;
-    }
-    streamSync(entry = this.cwd, opts = {}) {
-        if (typeof entry === 'string') {
-            entry = this.cwd.resolve(entry);
-        }
-        else if (!(entry instanceof PathBase)) {
-            opts = entry;
-            entry = this.cwd;
-        }
-        const { withFileTypes = true, follow = false, filter, walkFilter, } = opts;
-        const results = new Minipass({ objectMode: true });
-        const dirs = new Set();
-        if (!filter || filter(entry)) {
-            results.write(withFileTypes ? entry : entry.fullpath());
-        }
-        const queue = [entry];
-        let processing = 0;
-        const process = () => {
-            let paused = false;
-            while (!paused) {
-                const dir = queue.shift();
-                if (!dir) {
-                    if (processing === 0)
-                        results.end();
-                    return;
-                }
-                processing++;
-                dirs.add(dir);
-                const entries = dir.readdirSync();
-                for (const e of entries) {
-                    if (!filter || filter(e)) {
-                        if (!results.write(withFileTypes ? e : e.fullpath())) {
-                            paused = true;
-                        }
+        const start = entry;
+        // a directory can only be found two times by way of a link
+        const dirs = follow ? new Set([start]) : undefined;
+        // directories to read start at queue[queued]
+        const queue = [start];
+        let queued = 0;
+        // the entries of the directory in progress start at entries[i]
+        let entries = [];
+        let i = 0;
+        let started = false;
+        return {
+            next() {
+                if (!started) {
+                    started = true;
+                    if (!filter || filter(start)) {
+                        return {
+                            value: withFileTypes ? start : start.fullpath(),
+                            done: false,
+                        };
                     }
                 }
-                processing--;
-                for (const e of entries) {
+                while (true) {
+                    while (i === entries.length) {
+                        const dir = queue[queued];
+                        if (!dir)
+                            return { value: undefined, done: true };
+                        queued++;
+                        entries = dir.readdirSync();
+                        i = 0;
+                    }
+                    const e = entries[i++];
                     let r = e;
                     if (e.isSymbolicLink()) {
-                        if (!(follow && (r = e.realpathSync())))
-                            continue;
-                        if (r.isUnknown())
+                        r = follow ? e.realpathSync() : undefined;
+                        if (r?.isUnknown())
                             r.lstatSync();
                     }
-                    if (r.shouldWalk(dirs, walkFilter)) {
+                    if (r?.shouldWalk(dirs, walkFilter)) {
+                        dirs?.add(r);
                         queue.push(r);
                     }
+                    if (!filter || filter(e)) {
+                        return { value: withFileTypes ? e : e.fullpath(), done: false };
+                    }
                 }
-            }
-            if (paused && !results.flowing)
-                results.once('drain', process);
+            },
+            [Symbol.iterator]() {
+                return this;
+            },
         };
-        process();
-        return results;
     }
     chdir(path = this.cwd) {
         const oldCwd = this.cwd;
         this.cwd = typeof path === 'string' ? this.cwd.resolve(path) : path;
+        // resolve() caches are keyed on relative path strings, so they are
+        // only valid for the cwd that was in effect when they were filled.
+        this.#resolveCache.clear();
+        this.#resolvePosixCache.clear();
         this.cwd[setAsCwd](oldCwd);
     }
 }
@@ -63617,9 +62851,17 @@ class PathScurryWin32 extends PathScurryBase {
         }
         super(cwd, external_node_path_.win32, '\\', { ...opts, nocase });
         this.nocase = nocase;
-        for (let p = this.cwd; p; p = p.parent) {
-            p.nocase = this.nocase;
-        }
+    }
+    /** Drive-relative arguments need Windows resolution before they can be joined. */
+    resolve(...paths) {
+        return paths.some(path => driveRelative.test(path))
+            ? super.resolve(external_node_path_.win32.resolve(this.cwd.fullpath(), ...paths))
+            : super.resolve(...paths);
+    }
+    resolvePosix(...paths) {
+        return paths.some(path => driveRelative.test(path))
+            ? super.resolvePosix(external_node_path_.win32.resolve(this.cwd.fullpath(), ...paths))
+            : super.resolvePosix(...paths);
     }
     /**
      * @internal
@@ -63634,7 +62876,12 @@ class PathScurryWin32 extends PathScurryBase {
      * @internal
      */
     newRoot(fs) {
-        return new PathWin32(this.rootPath, IFDIR, undefined, this.roots, this.nocase, this.childrenCache(), { fs });
+        return new PathWin32(this.rootPath, IFDIR, {
+            roots: this.roots,
+            nocase: this.nocase,
+            children: this.childrenCache(),
+            fs,
+        });
     }
     /**
      * Return true if the provided path string is an absolute path
@@ -63670,7 +62917,12 @@ class PathScurryPosix extends PathScurryBase {
      * @internal
      */
     newRoot(fs) {
-        return new PathPosix(this.rootPath, IFDIR, undefined, this.roots, this.nocase, this.childrenCache(), { fs });
+        return new PathPosix(this.rootPath, IFDIR, {
+            roots: this.roots,
+            nocase: this.nocase,
+            children: this.childrenCache(),
+            fs,
+        });
     }
     /**
      * Return true if the provided path string is an absolute path
@@ -63705,8 +62957,10 @@ const Path = process.platform === 'win32' ? PathWin32 : PathPosix;
  * {@link PathScurryWin32} on Windows systems, {@link PathScurryDarwin} on
  * Darwin (macOS) systems, {@link PathScurryPosix} on all others.
  */
-const PathScurry = process.platform === 'win32' ? PathScurryWin32
-    : process.platform === 'darwin' ? PathScurryDarwin
+const PathScurry = process.platform === 'win32'
+    ? PathScurryWin32
+    : process.platform === 'darwin'
+        ? PathScurryDarwin
         : PathScurryPosix;
 //# sourceMappingURL=index.js.map
 ;// CONCATENATED MODULE: ./node_modules/glob/dist/esm/pattern.js
@@ -63730,7 +62984,6 @@ class Pattern {
     #isDrive;
     #isUNC;
     #isAbsolute;
-    #followGlobstar = true;
     constructor(patternList, globList, index, platform) {
         if (!isPatternList(patternList)) {
             throw new TypeError('empty pattern list');
@@ -63922,22 +63175,12 @@ class Pattern {
             : '';
     }
     /**
-     * Check to see if the current globstar pattern is allowed to follow
-     * a symbolic link.
+     * True if the current globstar pattern is allowed to follow a
+     * symbolic link. A globstar that is the first portion of the
+     * pattern is not.
      */
     checkFollowGlobstar() {
-        return !(this.#index === 0 ||
-            !this.isGlobstar() ||
-            !this.#followGlobstar);
-    }
-    /**
-     * Mark that the current globstar pattern is following a symbolic link
-     */
-    markFollowGlobstar() {
-        if (this.#index === 0 || !this.isGlobstar() || !this.#followGlobstar)
-            return false;
-        this.#followGlobstar = false;
-        return true;
+        return this.#index !== 0 && this.isGlobstar();
     }
 }
 //# sourceMappingURL=pattern.js.map
@@ -64018,17 +63261,20 @@ class Ignore {
         for (let i = 0; i < mm.set.length; i++) {
             const parsed = mm.set[i];
             const globParts = mm.globParts[i];
-            /* c8 ignore start */
+            // ubq: not measured: minimatch gives a globParts row for each set row
             if (!parsed || !globParts) {
                 throw new Error('invalid pattern object');
             }
             // strip off leading ./ portions
             // https://github.com/isaacs/node-glob/issues/570
-            while (parsed[0] === '.' && globParts[0] === '.') {
+            // A pattern of only `.` or `./` is the cwd, so that one stays.
+            while (parsed[0] === '.' &&
+                globParts[0] === '.' &&
+                parsed.length > 1 &&
+                parsed[1] !== '') {
                 parsed.shift();
                 globParts.shift();
             }
-            /* c8 ignore stop */
             const p = new Pattern(parsed, globParts, 0, this.platform);
             const glob = p.root() === '/' ?
                 `${this.slashRoot}/${p.rest()?.globString() ?? ''}`
@@ -64049,30 +63295,49 @@ class Ignore {
         }
     }
     ignored(p) {
-        const fullpath = p.fullpath();
-        const fullpaths = `${fullpath}/`;
-        const relative = p.relative() || '.';
-        const relatives = `${relative}/`;
-        for (const m of this.relative) {
-            if (m.match(relative) || m.match(relatives))
-                return true;
+        return this.ignoredPath(this.relative.length ? p.relative() : '', this.absolute.length ? p.fullpath() : '');
+    }
+    /**
+     * The same as {@link Ignore.ignored}, for a path that has no Path
+     * object.
+     *
+     * @param relative The string that `Path#relative()` gives for the
+     * path. Only used if there are relative patterns.
+     * @param fullpath The string that `Path#fullpath()` gives for the
+     * path. Only used if there are absolute patterns.
+     */
+    ignoredPath(relative, fullpath) {
+        if (this.relative.length) {
+            relative ||= '.';
+            const relatives = `${relative}/`;
+            for (const m of this.relative) {
+                if (m.match(relative) || m.match(relatives))
+                    return true;
+            }
         }
-        for (const m of this.absolute) {
-            if (m.match(fullpath) || m.match(fullpaths))
-                return true;
+        if (this.absolute.length) {
+            const fullpaths = `${fullpath}/`;
+            for (const m of this.absolute) {
+                if (m.match(fullpath) || m.match(fullpaths))
+                    return true;
+            }
         }
         return false;
     }
     childrenIgnored(p) {
-        const fullpath = `${p.fullpath()}/`;
-        const relative = `${p.relative() || '.'}/`;
-        for (const m of this.relativeChildren) {
-            if (m.match(relative))
-                return true;
+        if (this.relativeChildren.length) {
+            const relative = `${p.relative() || '.'}/`;
+            for (const m of this.relativeChildren) {
+                if (m.match(relative))
+                    return true;
+            }
         }
-        for (const m of this.absoluteChildren) {
-            if (m.match(fullpath))
-                return true;
+        if (this.absoluteChildren.length) {
+            const fullpath = `${p.fullpath()}/`;
+            for (const m of this.absoluteChildren) {
+                if (m.match(fullpath))
+                    return true;
+            }
         }
         return false;
     }
@@ -64080,6 +63345,7 @@ class Ignore {
 //# sourceMappingURL=ignore.js.map
 ;// CONCATENATED MODULE: ./node_modules/glob/dist/esm/processor.js
 // synchronous utility for filtering entries and calculating subwalks
+var _a;
 
 /**
  * A cache of which patterns have been processed for a given Path, in
@@ -64092,15 +63358,53 @@ class Ignore {
  * the other steps that share it see it too. Paths are keyed by their
  * full path, because path-scurry can make a new Path object for the
  * same path once its cache of children is full.
+ *
+ * A `**` that is the first portion of its pattern has the same glob
+ * string as one that is not, but only the second one follows a
+ * symbolic link. The cache does not store the first kind, and a lookup
+ * is always for a pattern that comes after another portion.
+ *
+ * {@link Processor.processPatterns} only looks up a pattern that comes
+ * after a string portion of one of the walk's patterns, so only those
+ * patterns are stored. A walk of patterns like `**\/*.js` stores
+ * nothing, and all of its steps use the same cache object.
  */
 class HasWalkedCache {
     parent;
     store;
-    constructor(parent) {
-        this.parent = parent;
+    // the glob strings of the patterns that can be looked up
+    #lookups;
+    /**
+     * @param from All of the patterns that the walk starts with, or the
+     * cache of the step that led to this one.
+     */
+    constructor(from) {
+        if (from instanceof HasWalkedCache) {
+            this.parent = from;
+            this.#lookups = from.#lookups;
+            return;
+        }
+        this.#lookups = new Set();
+        for (const pattern of from) {
+            let p = pattern;
+            let rest;
+            while (p && (rest = p.rest())) {
+                if (p.isString())
+                    this.#lookups.add(rest.globString());
+                p = rest;
+            }
+        }
+    }
+    /**
+     * True if {@link HasWalkedCache.storeWalked} stores the pattern.
+     */
+    stores(pattern) {
+        return (this.#lookups.size !== 0 &&
+            this.#lookups.has(pattern.globString()) &&
+            !(pattern.isGlobstar() && !pattern.checkFollowGlobstar()));
     }
     copy() {
-        return new HasWalkedCache(this);
+        return this.#lookups.size ? new HasWalkedCache(this) : this;
     }
     // the set for the path in this cache, or the closest one before it
     #find(fullpath) {
@@ -64111,65 +63415,114 @@ class HasWalkedCache {
         return !!this.#find(target.fullpath())?.has(pattern.globString());
     }
     storeWalked(target, pattern) {
+        if (!this.stores(pattern))
+            return;
+        const g = pattern.globString();
         const fullpath = target.fullpath();
         const cached = this.#find(fullpath);
         if (cached)
-            cached.add(pattern.globString());
+            cached.add(g);
         else
-            (this.store ??= new Map()).set(fullpath, new Set([pattern.globString()]));
+            (this.store ??= new Map()).set(fullpath, new Set([g]));
     }
 }
 /**
  * A record of which paths have been matched in a given walk step,
  * and whether they only are considered a match if they are a directory,
  * and whether their absolute or relative path should be returned.
- * The store maps each path to {@link MatchRecord.ABSOLUTE} and
- * {@link MatchRecord.IF_DIR} flags.
+ * `flags[i]` has the {@link MatchRecord.ABSOLUTE} and
+ * {@link MatchRecord.IF_DIR} flags of `paths[i]`.
  */
 class MatchRecord {
     static ABSOLUTE = 2;
     static IF_DIR = 1;
-    store = new Map();
+    paths = [];
+    flags = [];
+    // the position of each path, made when add() needs it
+    #index;
+    /**
+     * Add a match that can be anywhere in the record already.
+     */
     add(target, absolute, ifDir) {
-        const n = (absolute ? MatchRecord.ABSOLUTE : 0) |
-            (ifDir ? MatchRecord.IF_DIR : 0);
-        const current = this.store.get(target);
-        this.store.set(target, current === undefined ? n : n & current);
+        const { paths } = this;
+        let i = paths.length - 1;
+        if (i >= 0 && paths[i] !== target) {
+            this.#index ??= new Map(paths.map((p, i) => [p, i]));
+            i = this.#index.get(target) ?? -1;
+        }
+        if (i === -1)
+            this.#index?.set(target, paths.length);
+        this.#set(i, target, absolute, ifDir);
+    }
+    #set(i, target, absolute, ifDir) {
+        const n = (absolute ? _a.ABSOLUTE : 0) |
+            (ifDir ? _a.IF_DIR : 0);
+        if (i === -1) {
+            this.paths.push(target);
+            this.flags.push(n);
+        }
+        else {
+            this.flags[i] = n & this.flags[i];
+        }
     }
 }
+_a = MatchRecord;
 /**
  * A collection of patterns that must be processed in a subsequent step
- * for a given path.
+ * for a given path. `patterns[i]` has the patterns for `targets[i]`.
  */
 class SubWalks {
-    store = new Map();
+    targets = [];
+    patterns = [];
+    // the position of each target, made when add() needs it
+    #index;
+    /**
+     * Add a pattern for a target that can be anywhere in the collection
+     * already.
+     */
     add(target, pattern) {
+        const { targets } = this;
+        let i = targets.length - 1;
+        if (i >= 0 && targets[i] !== target) {
+            this.#index ??= new Map(targets.map((t, i) => [t, i]));
+            i = this.#index.get(target) ?? -1;
+        }
+        this.#set(i, target, pattern);
+    }
+    /**
+     * Add a pattern for a target that {@link SubWalks.add} did not add,
+     * and that is not in the collection unless it is the last one added
+     * with this method. This is faster than {@link SubWalks.add}.
+     */
+    addEntry(target, pattern) {
+        if (this.#index)
+            return this.add(target, pattern);
+        const i = this.targets.length - 1;
+        this.#set(i >= 0 && this.targets[i] === target ? i : -1, target, pattern);
+    }
+    #set(i, target, pattern) {
         if (!target.canReaddir()) {
             return;
         }
-        const subs = this.store.get(target);
-        if (subs) {
-            if (!subs.find(p => p.globString() === pattern.globString())) {
-                subs.push(pattern);
+        if (i >= 0) {
+            const subs = this.patterns[i];
+            const g = pattern.globString();
+            // Two patterns with the same glob string do the same walk,
+            // unless only one of them is a `**` that follows a symbolic link.
+            const follow = pattern.checkFollowGlobstar();
+            for (const p of subs) {
+                if (p === pattern ||
+                    (p.globString() === g && p.checkFollowGlobstar() === follow)) {
+                    return;
+                }
             }
+            subs.push(pattern);
         }
-        else
-            this.store.set(target, [pattern]);
-    }
-    get(target) {
-        const subs = this.store.get(target);
-        /* c8 ignore start */
-        if (!subs) {
-            throw new Error('attempting to walk unknown path');
+        else {
+            this.#index?.set(target, this.targets.length);
+            this.targets.push(target);
+            this.patterns.push([pattern]);
         }
-        /* c8 ignore stop */
-        return subs;
-    }
-    entries() {
-        return this.keys().map(k => [k, this.store.get(k)]);
-    }
-    keys() {
-        return [...this.store.keys()].filter(t => t.canReaddir());
     }
 }
 /**
@@ -64190,15 +63543,12 @@ class Processor {
         this.opts = opts;
         this.follow = !!opts.follow;
         this.dot = !!opts.dot;
-        this.hasWalkedCache =
-            hasWalkedCache ? hasWalkedCache.copy() : new HasWalkedCache();
+        this.hasWalkedCache = hasWalkedCache;
     }
     processPatterns(target, patterns) {
         this.patterns = patterns;
-        const processingSet = patterns.map(p => [target, p]);
-        // map of paths to the magic-starting subwalks they need to walk
-        // first item in patterns is the filter
-        for (let [t, pattern] of processingSet) {
+        for (let pattern of patterns) {
+            let t = target;
             this.hasWalkedCache.storeWalked(t, pattern);
             const root = pattern.root();
             const absolute = pattern.isAbsolute() && this.opts.absolute !== false;
@@ -64248,9 +63598,10 @@ class Processor {
             else if (p === GLOBSTAR) {
                 // if no rest, match and subwalk pattern
                 // if rest, process rest and subwalk pattern
-                // if it's a symlink, but we didn't get here by way of a
-                // globstar match (meaning it's the first time THIS globstar
-                // has traversed a symlink), then we follow it. Otherwise, stop.
+                // If it's a symlink, then we didn't get here by way of a
+                // globstar match, because a globstar does not walk a symlink
+                // with the same pattern. So the globstar starts here, and it
+                // follows this one symlink.
                 if (!t.isSymbolicLink() ||
                     this.follow ||
                     pattern.checkFollowGlobstar()) {
@@ -64267,9 +63618,8 @@ class Processor {
                     if (rp === '..') {
                         // this would mean you're matching **/.. at the fs root,
                         // and no thanks, I'm not gonna test that specific case.
-                        /* c8 ignore start */
+                        // ubq: not measured: **/.. at the fs root
                         const tp = t.parent || t;
-                        /* c8 ignore stop */
                         if (!rrest)
                             this.matches.add(tp, absolute, true);
                         else if (!this.hasWalkedCache.hasWalked(tp, rrest)) {
@@ -64284,59 +63634,102 @@ class Processor {
         }
         return this;
     }
-    subwalkTargets() {
-        return this.subwalks.keys();
-    }
     child() {
-        return new Processor(this.opts, this.hasWalkedCache);
+        return new Processor(this.opts, this.hasWalkedCache.copy());
     }
-    // return a new Processor containing the subwalks for each
-    // child entry, and a set of matches, and
-    // a hasWalkedCache that's a copy of this one
-    // then we're going to call
-    filterEntries(parent, entries) {
-        const patterns = this.subwalks.get(parent);
-        // put matches and entry walks into the results processor
-        const results = this.child();
-        for (const e of entries) {
+    // Test each entry of a directory against the subwalk patterns of
+    // the directory. Only processPatterns() adds to the hasWalkedCache,
+    // so the steps for the results get a copy of the one that this
+    // Processor has.
+    filterEntries(patterns, entries) {
+        const results = new EntryResults(entries, this.dot, this.follow);
+        const { matches, matched, subwalks } = results;
+        const { targets } = subwalks;
+        for (let i = 0; i < entries.length; i++) {
+            const m = matches.length;
             for (const pattern of patterns) {
                 const absolute = pattern.isAbsolute();
                 const p = pattern.pattern();
                 const rest = pattern.rest();
                 if (p === GLOBSTAR) {
-                    results.testGlobstar(e, pattern, rest, absolute);
+                    results.testGlobstar(i, pattern, rest, absolute);
                 }
                 else if (typeof p === 'object') {
-                    results.testMatcher(e, p, rest, absolute);
+                    results.testMatcher(i, p, rest, absolute);
                 }
                 else {
-                    results.testString(e, p, rest, absolute);
+                    results.testString(i, p, rest, absolute);
                 }
+            }
+            while (matched.length < targets.length) {
+                matched.push(matches.length > m);
             }
         }
         return results;
     }
-    testGlobstar(e, pattern, rest, absolute) {
-        if (this.dot || !e.name.startsWith('.')) {
+}
+/**
+ * The matches and the subwalks that {@link Processor.filterEntries}
+ * found in the entries of a directory.
+ *
+ * The test methods test entry `i`. They make the Path object of the
+ * entry only if a later step must walk it.
+ */
+class EntryResults {
+    entries;
+    /**
+     * The numbers of the entries that match, in ascending order.
+     */
+    matches = [];
+    /**
+     * `absolute[k]` is true if the result for `matches[k]` is an
+     * absolute path.
+     */
+    absolute = [];
+    subwalks = new SubWalks();
+    /**
+     * `matched[k]` is true if `subwalks.targets[k]` is an entry that is
+     * also one of the matches.
+     */
+    matched = [];
+    dot;
+    follow;
+    constructor(entries, dot, follow) {
+        this.entries = entries;
+        this.dot = dot;
+        this.follow = follow;
+    }
+    // Add entry i, which is not in the matches unless it is the last one.
+    // The result is absolute only if all of its matches are absolute.
+    #match(i, absolute) {
+        const k = this.matches.length - 1;
+        if (k >= 0 && this.matches[k] === i) {
+            if (!absolute)
+                this.absolute[k] = false;
+        }
+        else {
+            this.matches.push(i);
+            this.absolute.push(absolute);
+        }
+    }
+    testGlobstar(i, pattern, rest, absolute) {
+        const e = this.entries;
+        if (this.dot || !e.name(i).startsWith('.')) {
             if (!pattern.hasMore()) {
-                this.matches.add(e, absolute, false);
+                this.#match(i, absolute);
             }
-            if (e.canReaddir()) {
-                // if we're in follow mode or it's not a symlink, just keep
-                // testing the same pattern. If there's more after the globstar,
-                // then this symlink consumes the globstar. If not, then we can
-                // follow at most ONE symlink along the way, so we mark it, which
-                // also checks to ensure that it wasn't already marked.
-                if (this.follow || !e.isSymbolicLink()) {
-                    this.subwalks.add(e, pattern);
+            if (e.canReaddir(i)) {
+                // If we're in follow mode or it's not a symlink, just keep
+                // testing the same pattern. A globstar follows at most ONE
+                // symlink, so the walk of a symlink does not get the globstar.
+                // If there's more after the globstar, then this symlink
+                // consumes the globstar, and the walk gets the rest. If not,
+                // then there is nothing to walk.
+                if (this.follow || !e.isSymbolicLink(i)) {
+                    this.subwalks.addEntry(e.path(i), pattern);
                 }
-                else if (e.isSymbolicLink()) {
-                    if (rest && pattern.checkFollowGlobstar()) {
-                        this.subwalks.add(e, rest);
-                    }
-                    else if (pattern.markFollowGlobstar()) {
-                        this.subwalks.add(e, pattern);
-                    }
+                else if (rest && pattern.checkFollowGlobstar()) {
+                    this.subwalks.addEntry(e.path(i), rest);
                 }
             }
         }
@@ -64349,50 +63742,50 @@ class Processor {
                 rp !== '..' &&
                 rp !== '' &&
                 rp !== '.') {
-                this.testString(e, rp, rest.rest(), absolute);
+                this.testString(i, rp, rest.rest(), absolute);
             }
             else if (rp === '..') {
-                /* c8 ignore start */
-                const ep = e.parent || e;
-                /* c8 ignore stop */
-                this.subwalks.add(ep, rest);
+                this.subwalks.add(e.dir, rest);
             }
             else if (typeof rp === 'object') {
-                this.testMatcher(e, rp, rest.rest(), absolute);
+                this.testMatcher(i, rp, rest.rest(), absolute);
             }
         }
     }
-    testMatcher(e, p, rest, absolute) {
+    testMatcher(i, p, rest, absolute) {
+        const e = this.entries;
         // an entry name is one path portion, with no `/`
-        if (!p.testUnchecked(e.name))
+        if (!p.testUnchecked(e.name(i)))
             return;
         if (!rest) {
-            this.matches.add(e, absolute, false);
+            this.#match(i, absolute);
         }
-        else {
-            this.subwalks.add(e, rest);
+        else if (e.canReaddir(i)) {
+            this.subwalks.addEntry(e.path(i), rest);
         }
     }
-    testString(e, p, rest, absolute) {
-        // should never happen?
-        if (!e.isNamed(p))
+    testString(i, p, rest, absolute) {
+        const e = this.entries;
+        // Most entries do not have the name. Two names that start with
+        // different ASCII characters, in any case, are not the same, and
+        // unicode normalization does not change that. This test is much
+        // faster than isNamed().
+        const a = p.charCodeAt(0);
+        const b = e.name(i).charCodeAt(0);
+        if (a < 128 && b < 128 && (a | 32) !== (b | 32))
+            return;
+        if (!e.isNamed(i, p))
             return;
         if (!rest) {
-            this.matches.add(e, absolute, false);
+            this.#match(i, absolute);
         }
-        else {
-            this.subwalks.add(e, rest);
+        else if (e.canReaddir(i)) {
+            this.subwalks.addEntry(e.path(i), rest);
         }
     }
 }
 //# sourceMappingURL=processor.js.map
 ;// CONCATENATED MODULE: ./node_modules/glob/dist/esm/walker.js
-/**
- * Single-use utility classes to provide functionality to the {@link Glob}
- * methods.
- *
- * @module
- */
 
 
 
@@ -64400,22 +63793,106 @@ const { ABSOLUTE, IF_DIR } = MatchRecord;
 const makeIgnore = (ignore, opts, cwd) => typeof ignore === 'string' ? new Ignore([ignore], opts, cwd)
     : Array.isArray(ignore) ? new Ignore(ignore, opts, cwd)
         : ignore;
+// True if a walk of the patterns does not have to keep the paths that
+// it has seen, because it adds each Path no more than one time.
+//
+// In such a walk, each step only reads the directory that it starts
+// at, so each directory is read one time. That is true when each
+// portion is `**` or has magic. A string portion can start a step at a
+// directory that another step also reads. But the patterns can all
+// start with the same string portions, because then the first step
+// takes all of them to the same directory.
+//
+// All matches are then entries of a directory that was read, except
+// that a pattern that ends in `**` also matches the directory that a
+// step starts at. The walk does not add that match if the directory
+// was a match when its parent was read.
+const matchEachPathOnce = (patterns) => {
+    let prefix;
+    for (const pattern of patterns) {
+        let p = pattern;
+        let pre = '';
+        for (; p?.isString(); p = p.rest())
+            pre += `${p.globString()}\n`;
+        if (!p || (prefix !== undefined && pre !== prefix))
+            return false;
+        prefix = pre;
+        for (; p; p = p.rest()) {
+            if (p.isString())
+                return false;
+        }
+    }
+    return true;
+};
+const DONE = {
+    value: undefined,
+    done: true,
+};
 /**
- * basic walking utilities that all the glob walker types use
+ * Walks the file system for the matches of a set of patterns.
+ *
+ * Use each object for one call to one of {@link GlobWalker.walk},
+ * {@link GlobWalker.walkSync}, {@link GlobWalker.iterate}, or
+ * {@link GlobWalker.iterateSync}.
  */
-class GlobUtil {
+class GlobWalker {
     path;
     patterns;
     opts;
+    /**
+     * The paths that are in the results, if the patterns can match the
+     * same path more than one time. It stays empty if they can not.
+     */
     seen = new Set();
-    paused = false;
-    aborted = false;
-    #onResume = [];
+    // each Path is only added once, so the results do not need to be
+    // deduped
+    matches = [];
+    // false if the patterns can not match the same path two times
+    #dedupe;
+    // true if the walk can make the result for a directory entry from
+    // its name and type, with no Path object
+    #strings;
     #ignore;
+    // The ignore object, if the walk can test a directory entry with
+    // Ignore#ignoredPath(), with no Path object.
+    #ignoreStrings;
     #sep;
     signal;
     maxDepth;
     includeChildMatches;
+    // the directory of the last relative match, and the string to put
+    // before the name of an entry in it, if that gives its relative path
+    #relParent;
+    #relPrefix;
+    // the directory of the last absolute match of a directory entry, and
+    // the string to put before the name of an entry in it
+    #absParent;
+    #absPrefix = '';
+    // an iterator gives matches[#taken] next
+    #taken = 0;
+    // The walk steps that have not started. Step i is #targets[i],
+    // #patterns[i], and #processors[i]. #matched[i] is true if the walk
+    // does not dedupe, and the target was a match when its parent was
+    // read.
+    #targets = [];
+    #patterns = [];
+    #processors = [];
+    #matched = [];
+    // #reads[i] is true if step i only reads its target, see
+    // #onlyReads(). Then #processors[i] is the Processor of the step
+    // that found the target.
+    #reads = [];
+    // the async walk does not start a step while it holds this many
+    // matches that the iterator has not given yet
+    #limit = Infinity;
+    // count of async readdir and match calls in flight
+    #pending = 0;
+    #pumping = false;
+    #ended = false;
+    #failure;
+    #onEnd;
+    // next() calls that wait for a match
+    #waiting = [];
     constructor(patterns, path, opts) {
         this.patterns = patterns;
         this.path = path;
@@ -64432,46 +63909,38 @@ class GlobUtil {
         }
         // ignore, always set with maxDepth, but it's optional on the
         // GlobOptions type
-        /* c8 ignore start */
         this.maxDepth = opts.maxDepth || Infinity;
-        /* c8 ignore stop */
-        if (opts.signal) {
-            this.signal = opts.signal;
-            this.signal.addEventListener('abort', () => {
-                this.#onResume.length = 0;
-            });
+        this.signal = opts.signal;
+        this.#dedupe = !!opts.realpath || !matchEachPathOnce(patterns);
+        // The walk makes the strings for ignoredPath() in the same way as
+        // the results. With the posix option, those are only the same as
+        // Path#relative() and Path#fullpath() if the separator is `/`.
+        // A walk that does not include child matches adds ignore patterns
+        // from Path objects.
+        if (this.includeChildMatches &&
+            this.#ignore instanceof Ignore &&
+            this.#ignore !== opts.ignore &&
+            (!opts.posix || path.sep === '/')) {
+            this.#ignoreStrings = this.#ignore;
         }
+        this.#strings = !(this.#dedupe ||
+            (this.#ignore && !this.#ignoreStrings) ||
+            opts.withFileTypes ||
+            opts.stat);
     }
     #ignored(path) {
-        return this.seen.has(path) || !!this.#ignore?.ignored?.(path);
+        return this.seen.has(path) || this.#isIgnored(path);
+    }
+    // Ignore#ignoredPath() gets the relative path that the walk makes
+    // from the directory prefix, which is faster than Path#relative().
+    #isIgnored(path) {
+        const ignore = this.#ignoreStrings;
+        return ignore ?
+            ignore.ignoredPath(ignore.relative.length ? this.#relative(path) : '', ignore.absolute.length ? path.fullpath() : '')
+            : !!this.#ignore?.ignored?.(path);
     }
     #childrenIgnored(path) {
         return !!this.#ignore?.childrenIgnored?.(path);
-    }
-    // backpressure mechanism
-    pause() {
-        this.paused = true;
-    }
-    resume() {
-        /* c8 ignore start */
-        if (this.signal?.aborted)
-            return;
-        /* c8 ignore stop */
-        this.paused = false;
-        let fn = undefined;
-        while (!this.paused && (fn = this.#onResume.shift())) {
-            fn();
-        }
-    }
-    onResume(fn) {
-        /* c8 ignore start */
-        if (!this.paused) {
-            fn();
-        }
-        else {
-            /* c8 ignore stop */
-            this.#onResume.push(fn);
-        }
     }
     // do the requisite realpath/stat checking, and return the path
     // to add or undefined to filter it out.
@@ -64493,11 +63962,10 @@ class GlobUtil {
         const s = needStat ? await e.lstat() : e;
         if (this.opts.follow && this.opts.nodir && s?.isSymbolicLink()) {
             const target = await s.realpath();
-            /* c8 ignore start */
+            // ubq: not measured: target can be known already, by walk order
             if (target && (target.isUnknown() || this.opts.stat)) {
                 await target.lstat();
             }
-            /* c8 ignore stop */
         }
         return this.matchCheckTest(s, ifDir);
     }
@@ -64510,7 +63978,7 @@ class GlobUtil {
                 !this.opts.follow ||
                 !e.isSymbolicLink() ||
                 !e.realpathCached()?.isDirectory()) &&
-            !this.#ignored(e)) ?
+            !this.#isIgnored(e)) ?
             e
             : undefined;
     }
@@ -64539,35 +64007,118 @@ class GlobUtil {
         return this.matchCheckTest(s, ifDir);
     }
     matchFinish(e, absolute) {
-        if (this.#ignored(e))
+        if (this.#isIgnored(e))
             return;
-        this.#matchEmitChecked(e, absolute);
+        this.#matchEmit(e, absolute);
     }
-    // emit a match that is known to not be seen or ignored yet
-    #matchEmitChecked(e, absolute) {
+    // add a match that is known to not be ignored, if it is not seen yet
+    #matchEmit(e, absolute) {
+        if (this.#dedupe) {
+            const { seen } = this;
+            const size = seen.size;
+            seen.add(e);
+            if (seen.size === size)
+                return;
+        }
         // we know we have an ignore if this is false, but TS doesn't
         if (!this.includeChildMatches && this.#ignore?.add) {
             const ign = `${e.relativePosix()}/**`;
             this.#ignore.add(ign);
         }
         const abs = this.opts.absolute === undefined ? absolute : this.opts.absolute;
-        this.seen.add(e);
         const mark = this.opts.mark && e.isDirectory() ? this.#sep : '';
         // ok, we have what we need!
+        const matches = this.matches;
         if (this.opts.withFileTypes) {
-            this.matchEmit(e);
+            matches.push(e);
         }
         else if (abs) {
             const abs = this.opts.posix ? e.fullpathPosix() : e.fullpath();
-            this.matchEmit(abs + mark);
+            matches.push(abs + mark);
         }
         else {
-            const rel = this.opts.posix ? e.relativePosix() : e.relative();
+            const rel = this.#relative(e);
             const pre = this.opts.dotRelative && !rel.startsWith(`..${this.#sep}`) ?
                 `.${this.#sep}`
                 : '';
-            this.matchEmit(!rel ? `.${mark}` : pre + rel + mark);
+            matches.push(!rel ? `.${mark}` : pre + rel + mark);
         }
+    }
+    // The same string as e.relative(), or e.relativePosix() with the
+    // posix option. Matches come in groups from the same directory, so
+    // this keeps the relative path of the last directory.
+    #relative(e) {
+        const p = e.parent;
+        const pre = p && this.#relativePrefix(p);
+        return (pre !== undefined ? pre + e.name
+            : this.opts.posix ? e.relativePosix()
+                : e.relative());
+    }
+    // The string to put before the name of an entry of p, to make the
+    // relative path of the entry. This is undefined if that does not
+    // give the relative path.
+    #relativePrefix(p) {
+        if (p !== this.#relParent) {
+            const posix = this.opts.posix;
+            const pv = posix ? p.relativePosix() : p.relative();
+            this.#relParent = p;
+            // path-scurry sets the relative path of the cwd and of each
+            // directory above it, so those are not made from their parent.
+            // Their parent is a root, or has a relative path of `..` parts.
+            this.#relPrefix =
+                !p.parent || pv.endsWith('..') ? undefined
+                    : pv ? pv + (posix ? '/' : p.sep)
+                        : '';
+        }
+        return this.#relPrefix;
+    }
+    // Add the match of entry i, if the result is a string that the walk
+    // can make with no Path object for the entry. Return false if the
+    // match needs the Path object.
+    #matchEntry(entries, i, absolute) {
+        const { opts } = this;
+        if (!this.#strings ||
+            entries.cached(i) ||
+            entries.isUnknown(i) ||
+            (opts.follow && opts.nodir && entries.isSymbolicLink(i))) {
+            return false;
+        }
+        const isDir = entries.isDirectory(i);
+        if (isDir && opts.nodir)
+            return true;
+        const mark = isDir && opts.mark ? this.#sep : '';
+        const { dir } = entries;
+        const ignore = this.#ignoreStrings;
+        const abs = opts.absolute ?? absolute;
+        let full = '';
+        if (abs || ignore?.absolute.length) {
+            if (dir !== this.#absParent) {
+                this.#absParent = dir;
+                this.#absPrefix =
+                    opts.posix ?
+                        dir.fullpathPosix() + (dir.parent ? '/' : '')
+                        : dir.fullpath() + (dir.parent ? dir.sep : '');
+            }
+            full = this.#absPrefix + entries.name(i);
+        }
+        let rel = '';
+        if (!abs || ignore?.relative.length) {
+            const pre = this.#relativePrefix(dir);
+            if (pre === undefined)
+                return false;
+            rel = pre + entries.name(i);
+        }
+        if (ignore?.ignoredPath(rel, full))
+            return true;
+        if (abs) {
+            this.matches.push((full + mark));
+            return true;
+        }
+        const dot = opts.dotRelative && !rel.startsWith(`..${this.#sep}`) ?
+            `.${this.#sep}`
+            : '';
+        this.matches.push((dot + rel + mark));
+        return true;
     }
     async match(e, absolute, ifDir) {
         const p = await this.matchCheck(e, ifDir);
@@ -64575,211 +64126,368 @@ class GlobUtil {
             this.matchFinish(p, absolute);
     }
     matchSync(e, absolute, ifDir) {
-        // matchCheckSync just checked that it is not seen or ignored, and
-        // nothing can have changed since
         const p = this.matchCheckSync(e, ifDir);
         if (p)
-            this.#matchEmitChecked(p, absolute);
+            this.#matchEmit(p, absolute);
     }
-    walkCB(target, patterns, cb) {
-        /* c8 ignore start */
-        if (this.signal?.aborted)
-            return cb();
-        /* c8 ignore stop */
-        this.walkCB2(target, patterns, new Processor(this.opts), cb);
+    #push(target, patterns, processor, matched, reads) {
+        this.#targets.push(target);
+        this.#patterns.push(patterns);
+        this.#processors.push(processor);
+        this.#matched.push(matched);
+        this.#reads.push(reads);
     }
-    walkCB2(target, patterns, processor, cb) {
+    // add the matches that the processor found, other than `skip`
+    #matchAll(processor, sync, skip) {
+        const { paths, flags } = processor.matches;
+        for (let i = 0; i < paths.length; i++) {
+            const m = paths[i];
+            if (m === skip)
+                continue;
+            const n = flags[i];
+            this.#matchOne(m, !!(n & ABSOLUTE), !!(n & IF_DIR), sync);
+        }
+    }
+    #matchOne(m, absolute, ifDir, sync) {
+        const { realpath, stat, follow, nodir } = this.opts;
+        if (sync ||
+            !(realpath ||
+                stat ||
+                m.isUnknown() ||
+                (follow && nodir && m.isSymbolicLink()))) {
+            // matchSync makes no async file system call. It tests that the
+            // path it adds is not ignored, which is m without realpath.
+            if (realpath && this.#ignored(m))
+                return;
+            this.matchSync(m, absolute, ifDir);
+        }
+        else {
+            if (this.#ignored(m))
+                return;
+            this.#pending++;
+            this.match(m, absolute, ifDir).then(this.#onMatch, this.#fail);
+        }
+    }
+    // filter the entries of a directory, and add the steps to walk them
+    #entries(entries, patterns, processor, sync) {
+        const proc = processor.filterEntries(patterns, entries);
+        const { matches, absolute, matched } = proc;
+        for (let k = 0; k < matches.length; k++) {
+            const i = matches[k];
+            const abs = absolute[k];
+            if (!this.#matchEntry(entries, i, abs)) {
+                this.#matchOne(entries.path(i), abs, false, sync);
+            }
+        }
+        const { targets, patterns: subs } = proc.subwalks;
+        // Without dedupe, the step for a target that is a match does not
+        // add it again.
+        const track = !this.#dedupe;
+        for (let i = 0; i < targets.length; i++) {
+            const t = targets[i];
+            // a match can find out that the target is not a directory
+            if (t.canReaddir()) {
+                const p = subs[i];
+                const m = track && matched[i];
+                const reads = this.#onlyReads(t, p, m, processor);
+                this.#push(t, p, reads ? processor : processor.child(), m, reads);
+            }
+        }
+    }
+    // True if the step for a target with these patterns does nothing
+    // but read the target, and test its entries against the same
+    // patterns. Such a step needs no Processor of its own. That is the
+    // case if each pattern starts with a portion that has magic, or
+    // with a `**` that adds no match at the target, and the
+    // HasWalkedCache does not store it.
+    #onlyReads(t, patterns, matched, processor) {
+        if (t.isSymbolicLink() && !this.opts.follow)
+            return false;
+        const cache = processor.hasWalkedCache;
+        for (const p of patterns) {
+            if (cache.stores(p))
+                return false;
+            if (p.isMatcher())
+                continue;
+            if (!p.isGlobstar())
+                return false;
+            const rest = p.rest();
+            if (!rest) {
+                // the step adds the target, unless it is a match already
+                if (!matched)
+                    return false;
+                continue;
+            }
+            const rp = rest.pattern();
+            if (rp === '' || rp === '.' || rp === '..')
+                return false;
+        }
+        return true;
+    }
+    // Run the next step, up to the point where it reads directories.
+    // Return false when there are no more steps.
+    #step(sync) {
+        const target = this.#targets.pop();
+        if (!target)
+            return false;
+        const patterns = this.#patterns.pop();
+        const processor = this.#processors.pop();
+        const matched = this.#matched.pop();
+        const reads = this.#reads.pop();
         if (this.#childrenIgnored(target))
-            return cb();
-        if (this.signal?.aborted)
-            return cb();
-        if (this.paused) {
-            this.onResume(() => this.walkCB2(target, patterns, processor, cb));
-            return;
+            return true;
+        if (reads) {
+            this.#read(target, patterns, processor, sync);
+            return true;
         }
         processor.processPatterns(target, patterns);
-        // done processing.  all of the above is sync, can be abstracted out.
-        // subwalks is a map of paths to the entry filters they need
-        // matches is a map of paths to [absolute, ifDir] tuples.
-        let tasks = 1;
-        const next = () => {
-            if (--tasks === 0)
-                cb();
-        };
-        for (const [m, n] of processor.matches.store) {
-            if (this.#ignored(m))
-                continue;
-            tasks++;
-            void this.match(m, !!(n & ABSOLUTE), !!(n & IF_DIR)).then(() => next());
+        this.#matchAll(processor, sync, matched ? target : undefined);
+        const { targets, patterns: subs } = processor.subwalks;
+        for (let i = 0; i < targets.length; i++) {
+            this.#read(targets[i], subs[i], processor, sync);
         }
-        for (const t of processor.subwalkTargets()) {
-            if (this.maxDepth !== Infinity && t.depth() >= this.maxDepth) {
-                continue;
-            }
-            tasks++;
-            const childrenCached = t.readdirCached();
-            if (t.calledReaddir())
-                this.walkCB3(t, childrenCached, processor, next);
-            else {
-                t.readdirCB((_, entries) => this.walkCB3(t, entries, processor, next), true);
-            }
-        }
-        next();
+        return true;
     }
-    walkCB3(target, entries, processorx, cb) {
-        const proc = processorx.filterEntries(target, entries);
-        let tasks = 1;
-        const next = () => {
-            if (--tasks === 0)
-                cb();
-        };
-        for (const [m, n] of proc.matches.store) {
-            if (this.#ignored(m))
-                continue;
-            tasks++;
-            void this.match(m, !!(n & ABSOLUTE), !!(n & IF_DIR)).then(() => next());
-        }
-        for (const [target, patterns] of proc.subwalks.entries()) {
-            tasks++;
-            this.walkCB2(target, patterns, proc.child(), next);
-        }
-        next();
-    }
-    walkCBSync(target, patterns, cb) {
-        /* c8 ignore start */
-        if (this.signal?.aborted)
-            return cb();
-        /* c8 ignore stop */
-        this.walkCB2Sync(target, patterns, new Processor(this.opts), cb);
-    }
-    walkCB2Sync(target, patterns, processor, cb) {
-        if (this.#childrenIgnored(target))
-            return cb();
-        if (this.signal?.aborted)
-            return cb();
-        if (this.paused) {
-            this.onResume(() => this.walkCB2Sync(target, patterns, processor, cb));
+    // read a directory, and filter its entries
+    #read(t, patterns, processor, sync) {
+        if (!this.#shouldRead(t))
             return;
+        if (sync) {
+            this.#entries(t.readdirLazySync(), patterns, processor, true);
         }
-        processor.processPatterns(target, patterns);
-        // done processing.  all of the above is sync, can be abstracted out.
-        // subwalks is a map of paths to the entry filters they need
-        // matches is a map of paths to [absolute, ifDir] tuples.
-        let tasks = 1;
-        const next = () => {
-            if (--tasks === 0)
-                cb();
-        };
-        for (const [m, n] of processor.matches.store) {
-            if (this.#ignored(m))
-                continue;
-            this.matchSync(m, !!(n & ABSOLUTE), !!(n & IF_DIR));
+        else {
+            this.#pending++;
+            t.readdirLazyCB(entries => this.#onReaddir(entries, patterns, processor), true);
         }
-        for (const t of processor.subwalkTargets()) {
-            if (this.maxDepth !== Infinity && t.depth() >= this.maxDepth) {
-                continue;
-            }
-            tasks++;
-            const children = t.readdirSync();
-            this.walkCB3Sync(t, children, processor, next);
-        }
-        next();
     }
-    walkCB3Sync(target, entries, processor, cb) {
-        const proc = processor.filterEntries(target, entries);
-        let tasks = 1;
-        const next = () => {
-            if (--tasks === 0)
-                cb();
-        };
-        for (const [m, n] of proc.matches.store) {
-            if (this.#ignored(m))
-                continue;
-            this.matchSync(m, !!(n & ABSOLUTE), !!(n & IF_DIR));
-        }
-        for (const [target, patterns] of proc.subwalks.entries()) {
-            tasks++;
-            this.walkCB2Sync(target, patterns, proc.child(), next);
-        }
-        next();
+    // true if the walk must read the directory
+    #shouldRead(t) {
+        return (t.canReaddir() &&
+            (this.maxDepth === Infinity || t.depth() < this.maxDepth));
     }
-}
-class GlobWalker extends GlobUtil {
-    // each Path is only emitted once (see GlobUtil.seen), so the results
-    // do not need to be deduped
-    matches = [];
-    constructor(patterns, path, opts) {
-        super(patterns, path, opts);
+    #start() {
+        this.#push(this.path, this.patterns, new Processor(this.opts, new HasWalkedCache(this.patterns)), false, false);
     }
-    matchEmit(e) {
-        this.matches.push(e);
-    }
-    async walk() {
+    // run one step, return false when there are no more steps
+    #stepSync() {
         if (this.signal?.aborted)
             throw this.signal.reason;
-        if (this.path.isUnknown()) {
-            await this.path.lstat();
-        }
-        await new Promise((res, rej) => {
-            this.walkCB(this.path, this.patterns, () => {
-                if (this.signal?.aborted) {
-                    rej(this.signal.reason);
-                }
-                else {
-                    res(this.matches);
-                }
-            });
-        });
-        return this.matches;
+        return this.#step(true);
     }
-    walkSync() {
-        if (this.signal?.aborted)
-            throw this.signal.reason;
+    #startSync() {
         if (this.path.isUnknown()) {
             this.path.lstatSync();
         }
-        // nothing for the callback to do, because this never pauses
-        this.walkCBSync(this.path, this.patterns, () => {
-            if (this.signal?.aborted)
-                throw this.signal.reason;
-        });
-        return this.matches;
+        this.#start();
     }
-}
-class GlobStream extends GlobUtil {
-    results;
-    constructor(patterns, path, opts) {
-        super(patterns, path, opts);
-        this.results = new Minipass({
-            signal: this.signal,
-            objectMode: true,
-        });
-        this.results.on('drain', () => this.resume());
-        this.results.on('resume', () => this.resume());
-    }
-    matchEmit(e) {
-        this.results.write(e);
-        if (!this.results.flowing)
-            this.pause();
-    }
-    stream() {
-        const target = this.path;
-        if (target.isUnknown()) {
-            void target.lstat().then(() => {
-                this.walkCB(target, this.patterns, () => this.results.end());
+    #startAsync() {
+        if (this.signal?.aborted)
+            return this.#fail(this.signal.reason);
+        if (this.path.isUnknown()) {
+            this.#pending++;
+            void this.path.lstat().then(() => {
+                this.#pending--;
+                this.#start();
+                this.#pump();
             });
         }
         else {
-            this.walkCB(target, this.patterns, () => this.results.end());
+            this.#start();
+            this.#pump();
         }
-        return this.results;
     }
-    streamSync() {
-        if (this.path.isUnknown()) {
-            this.path.lstatSync();
+    #take() {
+        const value = this.matches[this.#taken++];
+        if (this.#taken === this.matches.length) {
+            this.matches = [];
+            this.#taken = 0;
         }
-        this.walkCBSync(this.path, this.patterns, () => this.results.end());
-        return this.results;
+        else if (this.#taken >= ITERATE_BUFFER &&
+            this.#taken * 2 >= this.matches.length) {
+            this.matches = this.matches.slice(this.#taken);
+            this.#taken = 0;
+        }
+        return { value, done: false };
+    }
+    #end() {
+        this.#ended = true;
+        this.#targets = [];
+        this.#patterns = [];
+        this.#processors = [];
+        this.#matched = [];
+        this.#reads = [];
+        this.#onEnd?.();
+        for (const w of this.#waiting.splice(0)) {
+            if (this.#failure) {
+                w.reject(this.#failure.er);
+                this.#failure = undefined;
+            }
+            else {
+                w.resolve(DONE);
+            }
+        }
+    }
+    #fail = (er) => {
+        if (this.#ended)
+            return;
+        this.#failure = { er };
+        this.matches = [];
+        this.#taken = 0;
+        this.#end();
+    };
+    #onMatch = () => {
+        this.#pending--;
+        this.#pump();
+    };
+    #onReaddir(entries, patterns, processor) {
+        this.#pending--;
+        if (this.#ended)
+            return;
+        try {
+            this.#entries(entries, patterns, processor, false);
+        }
+        catch (er) {
+            return this.#fail(er);
+        }
+        this.#pump();
+    }
+    // Give matches to the next() calls that wait for them, and run steps
+    // until the buffer is full. A cached readdirCB() calls back before it
+    // returns, and that call to #pump() does nothing, because this loop
+    // is still in progress.
+    #pump() {
+        if (this.#pumping || this.#ended)
+            return;
+        this.#pumping = true;
+        try {
+            while (!this.#ended) {
+                if (this.signal?.aborted) {
+                    this.#fail(this.signal.reason);
+                    break;
+                }
+                while (this.#waiting.length && this.#taken < this.matches.length) {
+                    this.#waiting.shift()?.resolve(this.#take());
+                }
+                if (this.matches.length - this.#taken >= this.#limit)
+                    break;
+                if (!this.#step(false))
+                    break;
+            }
+        }
+        catch (er) {
+            this.#fail(er);
+        }
+        this.#pumping = false;
+        if (!this.#ended && this.#pending === 0 && !this.#targets.length) {
+            this.#end();
+        }
+    }
+    /**
+     * Walk the patterns, and return a Promise for all of the matches.
+     */
+    walk() {
+        return new Promise((res, rej) => {
+            this.#onEnd = () => this.#failure ? rej(this.#failure.er) : res(this.matches);
+            this.#startAsync();
+        });
+    }
+    /**
+     * Synchronous {@link GlobWalker.walk}
+     */
+    walkSync() {
+        if (this.signal?.aborted)
+            throw this.signal.reason;
+        this.#startSync();
+        while (this.#stepSync())
+            ;
+        return this.matches;
+    }
+    /**
+     * Walk the patterns, and give each match when it is found.
+     *
+     * The walk starts on the first call to `next()`. It reads directories
+     * ahead of the consumer, and waits when it holds `ITERATE_BUFFER`
+     * (from path-scurry) matches that the consumer has not taken yet.
+     *
+     * After the signal aborts, `next()` rejects with the reason.
+     */
+    iterate() {
+        this.#limit = ITERATE_BUFFER;
+        let started = false;
+        return {
+            next: () => {
+                if (!started) {
+                    started = true;
+                    this.#startAsync();
+                }
+                if (this.signal?.aborted) {
+                    this.#fail(this.signal.reason);
+                    this.matches = [];
+                    this.#taken = 0;
+                    this.#failure = undefined;
+                    return Promise.reject(this.signal.reason);
+                }
+                if (this.#taken < this.matches.length) {
+                    const result = this.#take();
+                    this.#pump();
+                    return Promise.resolve(result);
+                }
+                if (this.#failure) {
+                    const { er } = this.#failure;
+                    this.#failure = undefined;
+                    return Promise.reject(er);
+                }
+                if (this.#ended)
+                    return Promise.resolve(DONE);
+                return new Promise((resolve, reject) => {
+                    this.#waiting.push({ resolve, reject });
+                    this.#pump();
+                });
+            },
+            return: () => {
+                this.matches = [];
+                this.#taken = 0;
+                this.#end();
+                return Promise.resolve(DONE);
+            },
+            [Symbol.asyncIterator]() {
+                return this;
+            },
+        };
+    }
+    /**
+     * Synchronous {@link GlobWalker.iterate}
+     *
+     * The walk starts on the first call to `next()`, and reads the file
+     * system only when it has no more matches to give.
+     *
+     * After the signal aborts, `next()` throws the reason.
+     */
+    iterateSync() {
+        let started = false;
+        return {
+            next: () => {
+                if (this.signal?.aborted)
+                    throw this.signal.reason;
+                if (!started) {
+                    started = true;
+                    this.#startSync();
+                }
+                while (this.#taken === this.matches.length) {
+                    this.matches = [];
+                    this.#taken = 0;
+                    if (!this.#stepSync())
+                        return DONE;
+                }
+                return {
+                    value: this.matches[this.#taken++],
+                    done: false,
+                };
+            },
+            [Symbol.iterator]() {
+                return this;
+            },
+        };
     }
 }
 //# sourceMappingURL=walker.js.map
@@ -64846,10 +64554,9 @@ class Glob {
      * again.
      */
     constructor(pattern, opts) {
-        /* c8 ignore start */
+        // ubq: not measured: the types require opts
         if (!opts)
             throw new TypeError('glob options required');
-        /* c8 ignore stop */
         this.withFileTypes = !!opts.withFileTypes;
         this.signal = opts.signal;
         this.follow = !!opts.follow;
@@ -64944,10 +64651,9 @@ class Glob {
         }, [[], []]);
         this.patterns = matchSet.map((set, i) => {
             const g = globParts[i];
-            /* c8 ignore start */
+            // ubq: not measured: minimatch gives a globParts row for each set row
             if (!g)
                 throw new Error('invalid pattern object');
-            /* c8 ignore stop */
             return new Pattern(set, g, 0, this.platform);
         });
     }
@@ -64977,44 +64683,30 @@ class Glob {
             includeChildMatches: this.includeChildMatches,
         }).walkSync();
     }
-    stream() {
-        return new GlobStream(this.patterns, this.scurry.cwd, {
-            ...this.opts,
-            maxDepth: this.maxDepth !== Infinity ?
-                this.maxDepth + this.scurry.cwd.depth()
-                : Infinity,
-            platform: this.platform,
-            nocase: this.nocase,
-            includeChildMatches: this.includeChildMatches,
-        }).stream();
-    }
-    streamSync() {
-        return new GlobStream(this.patterns, this.scurry.cwd, {
-            ...this.opts,
-            maxDepth: this.maxDepth !== Infinity ?
-                this.maxDepth + this.scurry.cwd.depth()
-                : Infinity,
-            platform: this.platform,
-            nocase: this.nocase,
-            includeChildMatches: this.includeChildMatches,
-        }).streamSync();
-    }
-    /**
-     * Default sync iteration function. Returns a Generator that
-     * iterates over the results.
-     */
     iterateSync() {
-        return this.streamSync()[Symbol.iterator]();
+        return new GlobWalker(this.patterns, this.scurry.cwd, {
+            ...this.opts,
+            maxDepth: this.maxDepth !== Infinity ?
+                this.maxDepth + this.scurry.cwd.depth()
+                : Infinity,
+            platform: this.platform,
+            nocase: this.nocase,
+            includeChildMatches: this.includeChildMatches,
+        }).iterateSync();
     }
     [Symbol.iterator]() {
         return this.iterateSync();
     }
-    /**
-     * Default async iteration function. Returns an AsyncGenerator that
-     * iterates over the results.
-     */
     iterate() {
-        return this.stream()[Symbol.asyncIterator]();
+        return new GlobWalker(this.patterns, this.scurry.cwd, {
+            ...this.opts,
+            maxDepth: this.maxDepth !== Infinity ?
+                this.maxDepth + this.scurry.cwd.depth()
+                : Infinity,
+            platform: this.platform,
+            nocase: this.nocase,
+            includeChildMatches: this.includeChildMatches,
+        }).iterate();
     }
     [Symbol.asyncIterator]() {
         return this.iterate();
@@ -65050,12 +64742,6 @@ const hasMagic = (pattern, options = {}) => {
 
 
 
-function globStreamSync(pattern, options = {}) {
-    return new Glob(pattern, options).streamSync();
-}
-function globStream(pattern, options = {}) {
-    return new Glob(pattern, options).stream();
-}
 function globSync(pattern, options = {}) {
     return new Glob(pattern, options).walkSync();
 }
@@ -65068,25 +64754,18 @@ function globIterateSync(pattern, options = {}) {
 function globIterate(pattern, options = {}) {
     return new Glob(pattern, options).iterate();
 }
-// aliases: glob.sync.stream() glob.stream.sync() glob.sync() etc
-const streamSync = globStreamSync;
-const stream = Object.assign(globStream, { sync: globStreamSync });
+// aliases: glob.sync.iterate() glob.iterate.sync() glob.sync() etc
 const iterateSync = globIterateSync;
 const iterate = Object.assign(globIterate, {
     sync: globIterateSync,
 });
 const sync = Object.assign(globSync, {
-    stream: globStreamSync,
     iterate: globIterateSync,
 });
 const glob = Object.assign(glob_, {
     glob: glob_,
     globSync,
     sync,
-    globStream,
-    stream,
-    globStreamSync,
-    streamSync,
     globIterate,
     iterate,
     globIterateSync,
@@ -65118,6 +64797,61 @@ function lastClassSegment(className) {
     return /\/[^/]*\.[A-Za-z0-9]+$/.test(className) ? className : className.split('.').slice(-1)[0];
 }
 /**
+ * Finds all (non overlapping) occurrences of ` <non-space>*<name><anything>:<digits>` per line of the given output.
+ * Equivalent to a regular expression of the form ` [^ ]*name.*?:\d+`, but implemented with index based
+ * scanning to guarantee linear runtime for report controlled input (no polynomial backtracking).
+ */
+function findFileLineMatches(output, name) {
+    const matches = [];
+    if (!name)
+        return matches;
+    let lastEnd = 0;
+    let from = 0;
+    let lastSpace = -1; // closest space before the current occurrence (scanned forward, keeps the runtime linear)
+    let nextSpace = output.indexOf(' ');
+    while (from <= output.length) {
+        const idx = output.indexOf(name, from);
+        if (idx < 0)
+            break;
+        // `[^ ]*` may span line breaks, the leading space is simply the closest one before the name
+        while (nextSpace >= 0 && nextSpace < idx) {
+            lastSpace = nextSpace;
+            nextSpace = output.indexOf(' ', nextSpace + 1);
+        }
+        const start = lastSpace;
+        if (start < 0 || start < lastEnd) {
+            // no leading space for this occurrence, or it overlaps the previous match
+            from = idx + 1;
+            continue;
+        }
+        // lazily find the next `:<digits>` after the name, `.*?` does not span line breaks
+        const nameEnd = idx + name.length;
+        let lineEnd = output.indexOf('\n', nameEnd);
+        if (lineEnd < 0)
+            lineEnd = output.length;
+        let end = -1;
+        let colon = output.indexOf(':', nameEnd);
+        while (colon >= 0 && colon < lineEnd) {
+            let digitEnd = colon + 1;
+            while (digitEnd < output.length && output.charCodeAt(digitEnd) >= 48 && output.charCodeAt(digitEnd) <= 57)
+                digitEnd++;
+            if (digitEnd > colon + 1) {
+                end = digitEnd;
+                break;
+            }
+            colon = output.indexOf(':', colon + 1);
+        }
+        if (end < 0) {
+            from = lineEnd + 1; // nothing on the rest of this line can match
+            continue;
+        }
+        matches.push(output.slice(start, end));
+        lastEnd = end;
+        from = end;
+    }
+    return matches;
+}
+/**
  * Copyright 2020 ScaCap
  * https://github.com/ScaCap/action-surefire-report/blob/master/utils.js#L6
  *
@@ -65131,9 +64865,9 @@ async function resolveFileAndLine(file, line, className, output) {
         if (fileName && lineNumber) {
             return { fileName, line: lineNumber };
         }
-        const escapedFileName = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('::', '/'); // Rust test output contains colons between package names - See: https://github.com/mikepenz/action-junit-report/pull/359
-        const matches = output.match(new RegExp(` [^ ]*${escapedFileName}.*?:\\d+`, 'g'));
-        if (!matches)
+        const searchName = fileName.replace('::', '/'); // Rust test output contains colons between package names - See: https://github.com/mikepenz/action-junit-report/pull/359
+        const matches = findFileLineMatches(output, searchName);
+        if (!matches.length)
             return { fileName, line: lineNumber || 1 };
         const [lastItem] = matches.slice(-1);
         const lineTokens = lastItem.split(':');
@@ -65175,6 +64909,21 @@ function safeParseInt(line) {
  */
 const resolvePathCache = {};
 /**
+ * The source name originates from the (untrusted) report, and is embedded into a glob pattern.
+ * Reject anything that could escape the workspace.
+ */
+function isSafeSourceName(name) {
+    if (!name || name.includes('\0'))
+        return false;
+    if (name.startsWith('/') || name.startsWith('\\') || /^[a-zA-Z]:/.test(name))
+        return false;
+    return !name.split(/[/\\]/).some(segment => segment === '..');
+}
+/** Escapes all glob metacharacters (wildcards, braces, extglob, classes) so the name is matched literally. */
+function escapeGlob(name) {
+    return name.replace(/[\\*?[\]{}()!+@|]/g, '\\$&');
+}
+/**
  * Resolves the path of a given file, optionally following symbolic links.
  *
  * @param {string} workspace - The optional workspace directory.
@@ -65199,12 +64948,21 @@ async function resolvePath(workspace, transformedFileName, excludeSources, follo
     const normalizedFilename = fileName.replace(/^\.\//, ''); // strip relative prefix (./)
     // a nested JVM class (`Outer$Inner`, e.g. a JUnit 5 `@Nested` test) is declared in the file of its outermost class
     const sourceName = normalizedFilename.replace(/^([^/.$]+)\$[^/.]*$/, '$1');
-    const globPattern = `${workspacePath}**/${sourceName}.*`;
+    if (!isSafeSourceName(sourceName)) {
+        core_debug(`Refusing to resolve unsafe source name: ${JSON.stringify(sourceName)}`);
+        resolvePathCache[fileName] = normalizedFilename;
+        return normalizedFilename;
+    }
+    const globPattern = `${workspacePath}**/${escapeGlob(sourceName)}.*`;
     const results = await glob(globPattern, {
         follow: followSymlink
     });
+    const searchRoot = external_path_namespaceObject.resolve(workspacePath || '.');
     for (const result of results) {
         const absolutePath = external_path_namespaceObject.resolve(result);
+        // never resolve to files outside of the workspace
+        if (absolutePath !== searchRoot && !absolutePath.startsWith(searchRoot + external_path_namespaceObject.sep))
+            continue;
         core_debug(`Matched file: ${absolutePath}`);
         const found = excludeSources.find(v => absolutePath.includes(v));
         if (!found) {
@@ -65228,6 +64986,10 @@ async function resolvePath(workspace, transformedFileName, excludeSources, follo
 async function parseFile(file, suiteRegex = '', // no-op
 includePassed = false, annotateNotice = false, checkRetries = false, excludeSources = ['/build/', '/__pycache__/', '/node_modules/'], checkTitleTemplate = undefined, breadCrumbDelimiter = '/', testFilesPrefix = '', transformer = [], followSymlink = false, annotationsLimit = -1, truncateStackTraces = true, failOnParseError = false, globalAnnotations = [], resolveIgnoreClassname = false, includeSkipped = false, budget = { remaining: -1, truncated: false }) {
     core_debug(`Parsing file ${file}`);
+    if (!followSymlink && external_fs_namespaceObject.lstatSync(file).isSymbolicLink()) {
+        warning(`⚠️ Skipping symbolic link report file (${file}). Enable 'follow_symlink' to parse it.`);
+        return undefined;
+    }
     const data = external_fs_namespaceObject.readFileSync(file, 'utf8');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let report;
@@ -65237,9 +64999,13 @@ includePassed = false, annotateNotice = false, checkRetries = false, excludeSour
         report = JSON.parse(xml_js_lib.xml2json(data, { compact: true, cdataKey: '_text', captureSpacesBetweenElements: true }));
     }
     catch (error) {
-        core_error(`⚠️ Failed to parse file (${file}) with error ${error}`);
+        // do not echo (potentially report controlled) parser output beyond a short single line
+        const reason = String(error instanceof Error ? error.message : error)
+            .split('\n', 1)[0]
+            .slice(0, 120);
+        core_error(`⚠️ Failed to parse file (${file}) with error ${reason}`);
         if (failOnParseError)
-            throw Error(`⚠️ Failed to parse file (${file}) with error ${error}`);
+            throw Error(`⚠️ Failed to parse file (${file}) with error ${reason}`);
         return undefined;
     }
     // parse child test suites
@@ -65487,7 +65253,8 @@ async function createTestCaseAnnotation(testcase, issue, failureIndex, totalFail
     // optionally attach the prefix to the path
     resolvedPath = testFilesPrefix ? external_path_namespaceObject.join(testFilesPrefix, resolvedPath) : resolvedPath;
     const testTimeString = testTime > 0 ? ` ${testTime}s` : '';
-    info(`${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`);
+    // prefix, as the content is report controlled and must never start a line (workflow command injection)
+    info(`   🧪 - ${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`);
     return {
         path: resolvedPath,
         start_line: pos.line,
