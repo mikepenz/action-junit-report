@@ -99,8 +99,9 @@ function lastClassSegment(className: string): string {
 
 /**
  * Finds all (non overlapping) occurrences of ` <non-space>*<name><anything>:<digits>` per line of the given output.
- * Equivalent to a regular expression of the form ` [^ ]*name.*?:\d+`, but implemented with index based
+ * Equivalent to a regular expression of the form `(?:^| )[^ ]*name.*?:\d+`, but implemented with index based
  * scanning to guarantee linear runtime for report controlled input (no polynomial backtracking).
+ * The output may start with the location itself (e.g. `/path/to/File.swift:42`), without a leading space.
  */
 function findFileLineMatches(output: string, name: string): string[] {
   const matches: string[] = []
@@ -117,9 +118,10 @@ function findFileLineMatches(output: string, name: string): string[] {
       lastSpace = nextSpace
       nextSpace = output.indexOf(' ', nextSpace + 1)
     }
-    const start = lastSpace
-    if (start < 0 || start < lastEnd) {
-      // no leading space for this occurrence, or it overlaps the previous match
+    // without a space before the name, the match starts at the beginning of the output
+    const start = Math.max(lastSpace, 0)
+    if (start < lastEnd) {
+      // overlaps the previous match
       from = idx + 1
       continue
     }

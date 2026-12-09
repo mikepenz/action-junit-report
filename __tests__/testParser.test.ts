@@ -29,6 +29,22 @@ describe('resolveFileAndLine', () => {
     expect(line).toBe(1)
   })
 
+  it('should resolve the line when the output starts with the location', async () => {
+    const {fileName, line} = await resolveFileAndLine(
+      null,
+      null,
+      'TrainerFailureLocationTests',
+      '/Users/runner/work/App/App/Tests/TrainerFailureLocationTests.swift:5'
+    )
+    expect(fileName).toBe('TrainerFailureLocationTests')
+    expect(line).toBe(5)
+  })
+
+  it('should resolve the line when the output starts with a relative location', async () => {
+    const {line} = await resolveFileAndLine(null, null, 'MyTests', 'Tests/MyTests.swift:12\nmore details here')
+    expect(line).toBe(12)
+  })
+
   it('should use a path classname as file name instead of its last dotted segment', async () => {
     const {fileName} = await resolveFileAndLine(
       null,
