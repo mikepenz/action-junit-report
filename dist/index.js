@@ -64754,7 +64754,9 @@ async function createTestCaseAnnotation(testcase, issue, failureIndex, totalFail
         title: escapeEmoji(title),
         message: escapeEmoji(message),
         raw_details: escapeEmoji(stackTrace),
-        time: testTime
+        time: testTime,
+        // only set on a flaky test, so the annotations of the other tests are unchanged
+        ...(testcase.flaky === true ? { flaky: true } : {})
     };
 }
 /**
@@ -65111,7 +65113,9 @@ function buildSummaryTables(testResults, includePassed, includeSkipped, detailed
                 }
             }
             if (flakySummary) {
-                const flakyAnnotations = annotations.filter(annotation => annotation.retries > 0);
+                // flaky: failed and then passed. A test that never passed is a failure (listed as such in the details),
+                // and one that passed every time it ran is not flaky
+                const flakyAnnotations = annotations.filter(annotation => annotation.flaky);
                 if (flakyAnnotations.length > 0) {
                     flakyTable.push([{ data: `<strong>${escapeHtml(testResult.checkName)}</strong>`, colspan }]);
                     for (const annotation of flakyAnnotations) {
