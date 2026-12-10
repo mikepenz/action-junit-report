@@ -13,6 +13,7 @@ export interface ActualTestResult {
   failedCount: number
   passedCount: number
   retriedCount: number
+  flakyCount: number
   time: number
   annotations: Annotation[]
   globalAnnotations: Annotation[]
@@ -25,6 +26,7 @@ interface TestCasesResult {
   failedCount: number
   passedCount: number
   retriedCount: number
+  flakyCount: number
   time: number
   annotations: Annotation[]
 }
@@ -57,6 +59,7 @@ export interface TestResult {
   failed: number
   passed: number
   retried: number
+  flaky: number
   time: number
   foundFiles: number
   globalAnnotations: Annotation[]
@@ -318,7 +321,8 @@ export async function parseFile(
   globalAnnotations: Annotation[] = [],
   resolveIgnoreClassname = false,
   includeSkipped = false,
-  budget: ParseBudget = {remaining: -1, truncated: false}
+  budget: ParseBudget = {remaining: -1, truncated: false},
+  reportFlaky = false
 ): Promise<ActualTestResult | undefined> {
   core.debug(`Parsing file ${file}`)
 
@@ -371,7 +375,8 @@ export async function parseFile(
     globalAnnotations,
     resolveIgnoreClassname,
     includeSkipped,
-    budget
+    budget,
+    reportFlaky
   )
 
   if (testResult !== undefined) {
@@ -425,6 +430,7 @@ export function addToModuleResults(
         failed: 0,
         passed: 0,
         retried: 0,
+        flaky: 0,
         time: 0,
         foundFiles: 0,
         globalAnnotations: [],
@@ -437,6 +443,7 @@ export function addToModuleResults(
     moduleResult.failed += actual.failedCount
     moduleResult.passed += actual.passedCount
     moduleResult.retried += actual.retriedCount
+    moduleResult.flaky += actual.flakyCount
     moduleResult.time += actual.time
     moduleResult.foundFiles += 1
     // no spread: a large report would exceed the maximum number of arguments
@@ -458,6 +465,7 @@ export function ungroupTestResult(testResult: TestResult): TestResult[] {
     failed: actual.failedCount,
     passed: actual.passedCount,
     retried: actual.retriedCount,
+    flaky: actual.flakyCount,
     time: actual.time,
     foundFiles: 1,
     globalAnnotations: collectAnnotations(actual),
@@ -488,7 +496,8 @@ async function parseSuite(
   globalAnnotations: Annotation[],
   resolveIgnoreClassname = false,
   includeSkipped = false,
-  budget: ParseBudget = {remaining: -1, truncated: false}
+  budget: ParseBudget = {remaining: -1, truncated: false},
+  reportFlaky = false
 ): Promise<ActualTestResult | undefined> {
   if (!suite) {
     // not a valid suite, return fast
@@ -505,6 +514,7 @@ async function parseSuite(
   let failedCount = 0
   let passedCount = 0
   let retriedCount = 0
+  let flakyCount = 0
   let time = 0
   const annotations: Annotation[] = []
 
@@ -539,7 +549,8 @@ async function parseSuite(
       truncateStackTraces,
       limit,
       resolveIgnoreClassname,
-      includeSkipped
+      includeSkipped,
+      reportFlaky
     )
 
     // expand global annotations array
@@ -548,6 +559,7 @@ async function parseSuite(
     failedCount += parsedTestCases.failedCount
     passedCount += parsedTestCases.passedCount
     retriedCount += parsedTestCases.retriedCount
+    flakyCount += parsedTestCases.flakyCount
     time += parsedTestCases.time
     annotations.push(...parsedTestCases.annotations)
     globalAnnotations.push(...parsedTestCases.annotations)
@@ -583,7 +595,8 @@ async function parseSuite(
       globalAnnotations,
       resolveIgnoreClassname,
       includeSkipped,
-      budget
+      budget,
+      reportFlaky
     )
 
     if (childSuiteResult) {
@@ -593,6 +606,7 @@ async function parseSuite(
       failedCount += childSuiteResult.failedCount
       passedCount += childSuiteResult.passedCount
       retriedCount += childSuiteResult.retriedCount
+      flakyCount += childSuiteResult.flakyCount
       time += childSuiteResult.time
     }
   }
@@ -604,6 +618,7 @@ async function parseSuite(
     failedCount,
     passedCount,
     retriedCount,
+    flakyCount,
     time,
     annotations,
     globalAnnotations,
@@ -748,13 +763,38 @@ async function createTestCaseAnnotation(
  */
 const rerunElements = ['flakyFailure', 'flakyError', 'rerunFailure', 'rerunError']
 
-function countReruns(testcase: any): number {
+/** The failed runs of a test that passed on a rerun: it is flaky */
+const flakyRerunElements = ['flakyFailure', 'flakyError']
+
+function countElements(testcase: any, elements: string[]): number {
   let count = 0
-  for (const element of rerunElements) {
+  for (const element of elements) {
     const value = testcase[element]
     if (value) count += Array.isArray(value) ? value.length : 1
   }
   return count
+}
+
+function countReruns(testcase: any): number {
+  return countElements(testcase, rerunElements)
+}
+
+function isSkipped(testcase: any): boolean {
+  return Boolean(
+    testcase.skipped || testcase._attributes.status === 'disabled' || testcase._attributes.status === 'ignored'
+  )
+}
+
+/** How good an attempt of a retried test is, when picking the one to report: Success > Failure > Skip. */
+enum AttemptRank {
+  Skipped,
+  Failed,
+  Passed
+}
+
+function attemptRank(testcase: any): AttemptRank {
+  if (isSkipped(testcase)) return AttemptRank.Skipped
+  return testcase.failure || testcase.error ? AttemptRank.Failed : AttemptRank.Passed
 }
 
 async function parseTestCases(
@@ -774,7 +814,8 @@ async function parseTestCases(
   truncateStackTraces: boolean,
   limit = -1,
   resolveIgnoreClassname = false,
-  includeSkipped = false
+  includeSkipped = false,
+  reportFlaky = false
 ): Promise<TestCasesResult> {
   const toIssueArray = (value: any): TestCaseIssue[] => {
     if (!value) return []
@@ -785,47 +826,53 @@ async function parseTestCases(
   let totalCount = 0
   let skippedCount = 0
   let retriedCount = 0
+  let flakyCount = 0
   let time = 0
   if (checkRetries) {
     // identify duplicates in case of flaky tests, and remove them
     // Use a compound key including name, classname (if available), and file (if available)
     // to prevent accidental duplicate matches across different test classes/files
     const testcaseMap = new Map<string, any>()
+    const failedKeys = new Set<string>() // tests with at least one failed attempt
     for (const testcase of testcases) {
       const name = testcase._attributes.name
       const classname = testcase._attributes.classname || ''
       const file = testcase._attributes.file || ''
       const key = `${name}|${classname}|${file}`
 
+      if (attemptRank(testcase) === AttemptRank.Failed) {
+        failedKeys.add(key)
+      }
+
       if (testcaseMap.get(key) !== undefined) {
-        // testcase with matching key exists - this is a flaky test
-        const failed = testcase.failure || testcase.error
+        // testcase with matching key exists - this test was retried
         const previous = testcaseMap.get(key)
-        const previousFailed = previous.failure || previous.error
 
         // Increment retry count for each additional occurrence
         const currentRetries = (previous.retries || 0) + 1
+        retriedCount += 1
 
-        if (!failed) {
-          // Current execution is successful - use this as the final result
-          // The test is flaky but ultimately passed
+        if (attemptRank(testcase) >= attemptRank(previous)) {
+          // Success beats failure beats skip, and the latest attempt wins among equals
           testcase.retries = currentRetries
           testcaseMap.set(key, testcase)
-          retriedCount += 1
-          core.debug(`Flaky test succeeded after retry for: ${key}`)
-        } else if (!previousFailed) {
-          // Previous was successful, current failed - keep the successful one
-          previous.retries = currentRetries
-          retriedCount += 1
-          core.debug(`Flaky test: keeping success, dropping failure for: ${key}`)
+          core.debug(`Retried test, keeping the latest attempt for: ${key}`)
         } else {
-          // Both failed - keep tracking retries but keep the previous
+          // A worse attempt than the kept one: keep the previous result
           previous.retries = currentRetries
-          retriedCount += 1
-          core.debug(`Flaky test: multiple failures for: ${key}`)
+          core.debug(`Retried test, keeping the better attempt for: ${key}`)
         }
       } else {
         testcaseMap.set(key, testcase)
+      }
+    }
+
+    // A test with a failed attempt that passed in the end is flaky. retriedCount counts every extra attempt,
+    // so a test retried twice adds 2 there but only 1 here.
+    for (const [key, testcase] of testcaseMap) {
+      if (failedKeys.has(key) && attemptRank(testcase) === AttemptRank.Passed) {
+        testcase.flaky = true
+        flakyCount++
       }
     }
     testcases = Array.from(testcaseMap.values())
@@ -844,8 +891,7 @@ async function parseTestCases(
     const errorIssues = toIssueArray(testcase.error)
     const issues = [...failureIssues, ...errorIssues]
     const testFailure = issues.length > 0 // test failed
-    const skip =
-      testcase.skipped || testcase._attributes.status === 'disabled' || testcase._attributes.status === 'ignored'
+    const skip = isSkipped(testcase)
     const failed = testFailure && !skip // test failure, but was skipped -> don't fail if a ignored test failed
     const success = !testFailure // not a failure -> thus a success
     const annotationLevel = success || skip ? 'notice' : 'failure' // a skipped test shall not fail the run
@@ -863,11 +909,24 @@ async function parseTestCases(
     const rerunsCount = countReruns(testcase)
     retriedCount += rerunsCount
 
+    // a test that passed on a rerun of Maven Surefire is flaky too (the check_retries ones are marked above)
+    if (
+      !testcase.flaky &&
+      countElements(testcase, flakyRerunElements) > 0 &&
+      attemptRank(testcase) === AttemptRank.Passed
+    ) {
+      testcase.flaky = true
+      flakyCount++
+    }
+
+    // A flaky test (failed, then passed on retry) is processed to report it in the flaky summary
+    const isFlaky = reportFlaky && testcase.flaky === true
+
     // If this isn't reported as a failure and processing all passed tests
     // isn't enabled, then skip the rest of the processing.
     // Exception: if the test has reruns, always process it to track retries
     // Exception: skipped tests are processed on their own if `includeSkipped` is enabled
-    if (annotationLevel !== 'failure' && !includePassed && !(includeSkipped && skip) && rerunsCount === 0) {
+    if (annotationLevel !== 'failure' && !includePassed && !(includeSkipped && skip) && rerunsCount === 0 && !isFlaky) {
       continue
     }
 
@@ -917,6 +976,7 @@ async function parseTestCases(
     failedCount,
     passedCount,
     retriedCount,
+    flakyCount,
     time,
     annotations
   }
@@ -949,7 +1009,8 @@ export async function parseTestReports(
   resolveIgnoreClassname = false,
   includeSkipped = false,
   excludeReportPaths: string[] = [],
-  maxTestCases = -1
+  maxTestCases = -1,
+  reportFlaky = false
 ): Promise<TestResult> {
   core.debug(`Process test report for: ${reportPaths} (${checkName})`)
   const files = await glob(reportPaths, {follow: followSymlink, ignore: excludeReportPaths})
@@ -960,6 +1021,7 @@ export async function parseTestReports(
   let failed = 0
   let passed = 0
   let retried = 0
+  let flaky = 0
   let time = 0
   let foundFiles = 0
   const budget: ParseBudget = {remaining: maxTestCases, truncated: false}
@@ -990,16 +1052,26 @@ export async function parseTestReports(
       globalAnnotations,
       resolveIgnoreClassname,
       includeSkipped,
-      budget
+      budget,
+      reportFlaky
     )
 
     if (!testResult) continue
-    const {totalCount: c, skippedCount: s, failedCount: f, passedCount: p, retriedCount: r, time: t} = testResult
+    const {
+      totalCount: c,
+      skippedCount: s,
+      failedCount: f,
+      passedCount: p,
+      retriedCount: r,
+      flakyCount: fl,
+      time: t
+    } = testResult
     totalCount += c
     skipped += s
     failed += f
     passed += p
     retried += r
+    flaky += fl
     time += t
     testResults.push(testResult)
   }
@@ -1018,6 +1090,7 @@ export async function parseTestReports(
     failed,
     passed,
     retried,
+    flaky,
     time,
     foundFiles,
     globalAnnotations,
