@@ -179,6 +179,10 @@ inputs:
     description: 'Truncate stack traces from test output to 2 lines in annotations'
     required: false
     default: 'true'
+  annotate_flaky:
+    description: 'Report a flaky test (one that failed and then passed on a retry) as a warning annotation with the failure of its last failed attempt, and list it in the flaky summary. The test still counts as passed. Works with check_retries and with the reruns of Maven Surefire.'
+    required: false
+    default: 'false'
   resolve_ignore_classname:
     description: 'Force ignore test case classname from the xml report (This can help fix issues with some tools/languages)'
     required: false
