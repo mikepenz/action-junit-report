@@ -35,6 +35,25 @@ export interface CheckInfo {
   url: string
 }
 
+/**
+ * The one-line summary of a check, e.g. "10 tests run, 8 passed, 1 skipped, 1 failed, 1 flaky, 2 retried."
+ * Flaky tests and retries are only mentioned when asked for (flaky_summary) and there are some (they need check_retries).
+ * Without any test it is 'No test results found!' (the skipped tests are part of the total).
+ */
+export function buildTitle(testResult: TestResult, flakySummary = false): string {
+  if (testResult.totalCount <= 0) {
+    return 'No test results found!'
+  }
+  let title = `${testResult.totalCount} tests run, ${testResult.passed} passed, ${testResult.skipped} skipped, ${testResult.failed} failed`
+  if (flakySummary && testResult.flaky > 0) {
+    title += `, ${testResult.flaky} flaky`
+  }
+  if (flakySummary && testResult.retried > 0) {
+    title += `, ${testResult.retried} retried`
+  }
+  return `${title}.`
+}
+
 export async function annotateTestResult(
   testResult: TestResult,
   token: string,
@@ -44,19 +63,15 @@ export async function annotateTestResult(
   updateCheck: boolean,
   annotateNotice: boolean,
   jobName: string,
-  includePassed = true
+  includePassed = true,
+  flakySummary = false
 ): Promise<CheckInfo | undefined> {
   // skipped tests are only listed in the detailed summary (include_skipped) unless passed tests are included
   const annotations = testResult.globalAnnotations.filter(
     annotation =>
       (annotateNotice || annotation.annotation_level !== 'notice') && (includePassed || annotation.status !== 'skipped')
   )
-  const foundResults = testResult.totalCount > 0 || testResult.skipped > 0
-
-  let title = 'No test results found!'
-  if (foundResults) {
-    title = `${testResult.totalCount} tests run, ${testResult.passed} passed, ${testResult.skipped} skipped, ${testResult.failed} failed.`
-  }
+  const title = buildTitle(testResult, flakySummary)
 
   core.info(`ℹ️ - ${testResult.checkName} - ${title}`)
 

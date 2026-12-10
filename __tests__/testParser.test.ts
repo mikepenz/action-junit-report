@@ -1263,6 +1263,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         start_line: 15,
         end_line: 15,
         retries: 1,
+        flaky: true,
         start_column: 0,
         end_column: 0,
         annotation_level: 'notice',
@@ -1292,6 +1293,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         path: 'Class',
         raw_details: '',
         retries: 1,
+        flaky: true,
         start_column: 0,
         start_line: 1,
         status: 'success',
@@ -1321,6 +1323,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         path: 'Class',
         raw_details: '',
         retries: 1,
+        flaky: true,
         start_column: 0,
         start_line: 1,
         status: 'success',
@@ -1418,7 +1421,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
     ])
   })
 
-  it('should list the reruns of maven surefire in the flaky summary', async () => {
+  it('should list the tests that passed on a rerun of maven surefire in the flaky summary', async () => {
     const testResult = await parseTestReports(
       'checkName',
       'summary',
@@ -1451,8 +1454,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         {data: 'Retries', header: true}
       ],
       [{data: '<strong>checkName</strong>', colspan: '2'}],
-      ['RerunTest.alwaysFails', '2'],
-      ['RerunTest.alwaysErrors', '2'],
+      // alwaysFails and alwaysErrors kept failing on every rerun: they are failures, not flaky
       ['RerunTest.passesAfterError', '1'],
       ['RerunTest.passesAfterFailure', '1']
     ])
@@ -1951,6 +1953,7 @@ describe('parseTestReports', () => {
         start_column: 0,
         end_column: 0,
         retries: 1,
+        flaky: true,
         annotation_level: 'notice',
         status: 'success',
         time: 7.78,
@@ -2255,6 +2258,7 @@ describe('parseTestReports', () => {
       globalAnnotations: [],
       passed: 0,
       retried: 0,
+      flaky: 0,
       testResults: []
     })
   })
@@ -2457,5 +2461,126 @@ describe('ungrouped reports', () => {
     expect(titles).toContain('<em>action.surefire.report.calc.CalcUtilsTest</em>')
     expect(result.globalAnnotations.length).toBeGreaterThan(0)
     for (const annotation of result.globalAnnotations) expect(titles).toContain(annotation.title)
+  })
+})
+
+describe('retried tests (check_retries)', () => {
+  // parseFile(file, suiteRegex, includePassed, annotateNotice, checkRetries)
+  const parse = (file: string, includePassed = false) =>
+    parseFile(`test_results/flaky_retries/${file}`, '', includePassed, false, true)
+
+  it('keeps Success > Failure > Skip, whatever the order of the attempts', async () => {
+    const result = await parse('flaky_skips.xml', true)
+    expect(result!.totalCount).toBe(6)
+    expect(result!.failedCount).toBe(2) // fail_then_skip, skip_then_fail: a skip never hides a failure
+    expect(result!.skippedCount).toBe(1) // skip_then_skip, once
+    expect(result!.passedCount).toBe(3) // skip_then_pass, pass_then_skip, fail_skip_pass
+    expect(result!.retriedCount).toBe(7) // every extra attempt
+
+    const failures = result!.globalAnnotations.filter(a => a.annotation_level === 'failure')
+    expect(failures.map(a => a.title).sort()).toEqual(['T.fail_then_skip', 'T.skip_then_fail'])
+  })
+
+  it('reports the latest attempt among equals', async () => {
+    const passes = await parse('duplicate_passes.xml')
+    expect(passes!.retriedCount).toBe(1)
+    expect(passes!.time).toBe(0.75)
+
+    const failures = await parse('flaky_all_failures.xml')
+    expect(failures!.failedCount).toBe(1)
+    const [failure] = failures!.globalAnnotations.filter(a => a.status === 'failure')
+    expect(failure.message).toBe('third error')
+    expect(failure.retries).toBe(2)
+  })
+})
+
+describe('flaky tests (check_retries)', () => {
+  // parseFile(file, suiteRegex, includePassed, annotateNotice, checkRetries, ...defaults..., resolveIgnoreClassname, includeSkipped, budget, reportFlaky)
+  const parse = (file: string, reportFlaky: boolean) =>
+    parseFile(
+      `test_results/flaky_retries/${file}`,
+      '',
+      false,
+      false,
+      true, // checkRetries
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined, // includeSkipped
+      undefined, // budget
+      reportFlaky
+    )
+
+  it('counts distinct flaky tests separately from retry attempts', async () => {
+    const result = await parse('flaky_with_classname_file.xml', false)
+    expect(result!.retriedCount).toBe(2) // 3 attempts of test_foo - 1
+    expect(result!.flakyCount).toBe(1) // ... but a single flaky test
+    expect(result!.failedCount).toBe(0)
+  })
+
+  it('counts a test that failed after its first success', async () => {
+    const result = await parse('flaky_success_first.xml', false)
+    expect(result!.flakyCount).toBe(1)
+    expect(result!.failedCount).toBe(0)
+  })
+
+  it('does not call a test that passed every attempt flaky', async () => {
+    const result = await parse('duplicate_passes.xml', false)
+    expect(result!.retriedCount).toBe(1)
+    expect(result!.flakyCount).toBe(0)
+  })
+
+  it('does not call a test that failed every attempt flaky', async () => {
+    const result = await parse('flaky_all_failures.xml', false)
+    expect(result!.retriedCount).toBe(2)
+    expect(result!.flakyCount).toBe(0)
+    expect(result!.failedCount).toBe(1)
+  })
+
+  it('only counts a test with both a failure and a success as flaky when attempts were skipped', async () => {
+    const result = await parse('flaky_skips.xml', false)
+    expect(result!.flakyCount).toBe(1) // fail_skip_pass; the other retried tests have no failure and a success, or no success
+  })
+
+  it('does not report flaky tests without flaky_summary', async () => {
+    const result = await parse('flaky_with_classname_file.xml', false)
+    expect(result!.globalAnnotations).toHaveLength(0)
+  })
+
+  it('reports a flaky test with its retries for the flaky summary', async () => {
+    const result = await parse('flaky_with_classname_file.xml', true)
+    expect(result!.failedCount).toBe(0) // still passes
+    expect(result!.passedCount).toBe(3)
+    expect(result!.globalAnnotations).toHaveLength(1)
+    const [annotation] = result!.globalAnnotations
+    expect(annotation.retries).toBe(2)
+    expect(annotation.status).toBe('success')
+  })
+
+  it('does not report a test that was only retried as flaky', async () => {
+    const result = await parse('duplicate_passes.xml', true)
+    expect(result!.globalAnnotations).toHaveLength(0)
+  })
+})
+
+describe('flaky tests of maven surefire', () => {
+  it('counts the tests that passed on a rerun as flaky, not the ones that kept failing', async () => {
+    const testResult = await parseFile(
+      'test_results/maven_surefire_reruns/TEST-demo.RerunTest.xml',
+      '',
+      false, // includePassed
+      false // annotateNotice
+    )
+    expect(testResult!.retriedCount).toBe(6) // every failed run
+    expect(testResult!.failedCount).toBe(2) // alwaysFails, alwaysErrors: rerunFailure / rerunError
+    expect(testResult!.flakyCount).toBe(2) // flakyError, flakyFailure: they passed on a rerun
   })
 })
