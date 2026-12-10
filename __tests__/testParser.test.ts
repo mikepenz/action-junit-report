@@ -2459,3 +2459,33 @@ describe('ungrouped reports', () => {
     for (const annotation of result.globalAnnotations) expect(titles).toContain(annotation.title)
   })
 })
+
+describe('retried tests (check_retries)', () => {
+  // parseFile(file, suiteRegex, includePassed, annotateNotice, checkRetries)
+  const parse = (file: string, includePassed = false) =>
+    parseFile(`test_results/flaky_retries/${file}`, '', includePassed, false, true)
+
+  it('keeps Success > Failure > Skip, whatever the order of the attempts', async () => {
+    const result = await parse('flaky_skips.xml', true)
+    expect(result!.totalCount).toBe(6)
+    expect(result!.failedCount).toBe(2) // fail_then_skip, skip_then_fail: a skip never hides a failure
+    expect(result!.skippedCount).toBe(1) // skip_then_skip, once
+    expect(result!.passedCount).toBe(3) // skip_then_pass, pass_then_skip, fail_skip_pass
+    expect(result!.retriedCount).toBe(7) // every extra attempt
+
+    const failures = result!.globalAnnotations.filter(a => a.annotation_level === 'failure')
+    expect(failures.map(a => a.title).sort()).toEqual(['T.fail_then_skip', 'T.skip_then_fail'])
+  })
+
+  it('reports the latest attempt among equals', async () => {
+    const passes = await parse('duplicate_passes.xml')
+    expect(passes!.retriedCount).toBe(1)
+    expect(passes!.time).toBe(0.75)
+
+    const failures = await parse('flaky_all_failures.xml')
+    expect(failures!.failedCount).toBe(1)
+    const [failure] = failures!.globalAnnotations.filter(a => a.status === 'failure')
+    expect(failure.message).toBe('third error')
+    expect(failure.retries).toBe(2)
+  })
+})
