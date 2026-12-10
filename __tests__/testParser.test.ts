@@ -1263,6 +1263,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         start_line: 15,
         end_line: 15,
         retries: 1,
+        flaky: true,
         start_column: 0,
         end_column: 0,
         annotation_level: 'notice',
@@ -1292,6 +1293,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         path: 'Class',
         raw_details: '',
         retries: 1,
+        flaky: true,
         start_column: 0,
         start_line: 1,
         status: 'success',
@@ -1321,6 +1323,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         path: 'Class',
         raw_details: '',
         retries: 1,
+        flaky: true,
         start_column: 0,
         start_line: 1,
         status: 'success',
@@ -1418,7 +1421,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
     ])
   })
 
-  it('should list the reruns of maven surefire in the flaky summary', async () => {
+  it('should list the tests that passed on a rerun of maven surefire in the flaky summary', async () => {
     const testResult = await parseTestReports(
       'checkName',
       'summary',
@@ -1451,8 +1454,7 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         {data: 'Retries', header: true}
       ],
       [{data: '<strong>checkName</strong>', colspan: '2'}],
-      ['RerunTest.alwaysFails', '2'],
-      ['RerunTest.alwaysErrors', '2'],
+      // alwaysFails and alwaysErrors kept failing on every rerun: they are failures, not flaky
       ['RerunTest.passesAfterError', '1'],
       ['RerunTest.passesAfterFailure', '1']
     ])
@@ -1951,6 +1953,7 @@ describe('parseTestReports', () => {
         start_column: 0,
         end_column: 0,
         retries: 1,
+        flaky: true,
         annotation_level: 'notice',
         status: 'success',
         time: 7.78,

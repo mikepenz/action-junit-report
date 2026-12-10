@@ -815,3 +815,62 @@ describe('flaky tests in the summary table', () => {
     expect(passedCell(table)).toBe('3 passed')
   })
 })
+
+describe('flaky summary', () => {
+  const flakyRows = (flakyTable: any[]): [string, string][] =>
+    flakyTable.slice(2).map(row => [row[0], row[1]] as [string, string])
+
+  // The flaky table is the tests that failed and then passed, whether or not the passed tests are included
+  it.each([false, true])(
+    'lists the tests that failed and then passed, not the ones that never passed or always passed (include_passed=%s)',
+    async includePassed => {
+      const testResult = await parseTestReports(
+        'checkName',
+        '',
+        'test_results/flaky_retries/flaky_table.xml',
+        '*',
+        includePassed,
+        false, // annotateNotice
+        true, // checkRetries
+        [],
+        undefined,
+        '/',
+        undefined, // testFilesPrefix
+        undefined, // transformer
+        undefined, // followSymlink
+        undefined, // annotationsLimit
+        undefined, // truncateStackTraces
+        undefined, // failOnParseError
+        undefined, // resolveIgnoreClassname
+        undefined, // includeSkipped
+        undefined, // excludeReportPaths
+        undefined, // maxTestCases
+        true // reportFlaky
+      )
+      expect(testResult.failed).toBe(3) // FailTwice, FailThenSkip, FailAfterTwoReruns (Surefire)
+      expect(testResult.skipped).toBe(1) // SkipTwice
+
+      const [, detailTable, flakyTable] = buildSummaryTables([testResult], includePassed, true, true, true, true, false)
+
+      // retried, and passed in the end
+      expect(flakyTable[1]).toEqual([{data: '<strong>checkName</strong>', colspan: '3'}])
+      expect(flakyRows(flakyTable)).toEqual([
+        ['RetriedTest.FailThenPass', '1'],
+        ['RetriedTest.FailTwiceThenPass', '2'],
+        ['RetriedTest.PassThenFail', '1'],
+        ['SurefireTest.PassAfterFailure', '1'], // flakyFailure
+        ['SurefireTest.PassAfterTwoErrors', '2'] // two flakyError
+      ])
+
+      // a test that was run twice and passed twice is retried, but not flaky
+      const passedTwice = detailTable.some(row => row[0] === 'RetriedTest.PassTwice')
+      expect(passedTwice).toBe(includePassed) // it is a plain passed test: only in the details with include_passed
+
+      // the tests that never passed are failures, and the details table has them
+      const failures = detailTable
+        .filter(row => typeof row[1] === 'string' && row[1].startsWith('❌'))
+        .map(row => row[0])
+      expect(failures).toEqual(['RetriedTest.FailTwice', 'RetriedTest.FailThenSkip', 'SurefireTest.FailAfterTwoReruns'])
+    }
+  )
+})
