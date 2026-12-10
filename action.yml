@@ -115,7 +115,7 @@ inputs:
     required: false
     default: 'false'
   flaky_summary:
-    description: 'Include table with all flaky results in summary. With check_retries, this also lists the tests that failed and then passed on a retry (even without include_passed), adds the number of flaky tests to the passed count of the summary table, and the numbers of flaky tests and of retried attempts to the title of the check'
+    description: 'Include table with the flaky results in summary: the tests that failed and then passed on a retry. A test that never passed, or that passed every time it ran, is not flaky. With check_retries, they are listed even without include_passed, and it adds the number of flaky tests to the passed count of the summary table, and the numbers of flaky tests and of retried attempts to the title of the check'
     required: false
     default: 'false'
   verbose_summary:
