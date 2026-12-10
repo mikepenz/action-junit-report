@@ -382,7 +382,7 @@ describe('buildSummaryTables', () => {
         {data: 'Failed', header: true},
         {data: 'Time ⏱', header: true}
       ],
-      ['checkName', '3 ran', '3 passed', '0 skipped', '0 failed', '5s 500ms']
+      ['checkName', '3 ran', '3 passed (1 flaky)', '0 skipped', '0 failed', '5s 500ms']
     ])
 
     // The flaky table should include the flaky test even though includePassed=false
@@ -602,6 +602,7 @@ describe('buildSummaryTables', () => {
           failedCount: failed.length,
           passedCount: 0,
           retriedCount: 0,
+          flakyCount: 0,
           time: 0,
           annotations: [],
           globalAnnotations: [],
@@ -613,6 +614,7 @@ describe('buildSummaryTables', () => {
               failedCount: failed.length,
               passedCount: 0,
               retriedCount: 0,
+              flakyCount: 0,
               time: 0,
               annotations: failed,
               globalAnnotations: [],
@@ -774,5 +776,42 @@ describe('buildSummaryTables', () => {
       const [, , , renderFailures] = buildSummaryTables([testResult], true, true, true, false, false, false)
       expect(renderFailures()).toBe('')
     })
+  })
+})
+
+describe('flaky tests in the summary table', () => {
+  const parse = () =>
+    parseTestReports(
+      'checkName',
+      '',
+      'test_results/flaky_retries/flaky_with_classname_file.xml',
+      '*',
+      false,
+      false,
+      true, // checkRetries
+      [],
+      undefined,
+      '/'
+    )
+
+  const passedCell = (table: any[]): string => table[1][2]
+
+  it('shows the flaky tests next to the passed ones with flaky_summary', async () => {
+    const testResult = await parse()
+    expect(testResult.flaky).toBe(1)
+    const [table] = buildSummaryTables([testResult], false, false, false, true, true, false)
+    expect(passedCell(table)).toBe('3 passed (1 flaky)')
+  })
+
+  it('shows them with the simplified icons too', async () => {
+    const testResult = await parse()
+    const [table] = buildSummaryTables([testResult], false, false, false, true, true, false, false, true, true, true)
+    expect(passedCell(table)).toBe('3 ✅ (1 flaky)')
+  })
+
+  it('does not show them without flaky_summary', async () => {
+    const testResult = await parse()
+    const [table] = buildSummaryTables([testResult], false, false, false, false, true, false)
+    expect(passedCell(table)).toBe('3 passed')
   })
 })

@@ -167,7 +167,7 @@ jobs:
 | `detailed_summary`           | Optional. Include table with all test results in the summary (Also applies to comment). Defaults to `false`.                                                                                        |
 | `failed_summary`             | Optional. Include the failed tests in the detailed summary, when `false` they are removed from it (Also applies to comment). Requires `detailed_summary`. Defaults to `true`. |
 | `failed_summary_logs`        | Optional. Show failed tests as collapsible blocks with the error message and stack trace after the table, instead of rows in the table. Requires `detailed_summary` and `failed_summary`. When `false`, failed tests stay in the table. Defaults to `false`. |
-| `flaky_summary`              | Optional. Include table with all flaky results in the summary (Also applies to comment). Defaults to `false`.                                                                                       |
+| `flaky_summary`              | Optional. Include table with all flaky results in the summary (Also applies to comment). With `check_retries`, it also lists the tests that failed and then passed on a retry (even without `include_passed`), adds the number of flaky tests to the passed count of the summary table (`4 passed (2 flaky)`), and the numbers of flaky tests and of retried attempts to the title of the check. Defaults to `false`. |
 | `verbose_summary`            | Optional. Detail table will note if there were no test annotations for a test suite (Also applies to comment). Defaults to `true`.                                                                  |
 | `skip_success_summary`       | Optional. Skips the summary table if only successful tests were detected (Also applies to comment). Defaults to `false`.                                                                            |
 | `include_empty_in_summary`   | Optional. Include entries in summaries that have 0 count. Defaults to `true`.                                                                                                                       |
@@ -245,9 +245,10 @@ A full set list of possible output values for this action.
 | `outputs.total`            | The total number of test cases covered by this test-step.                                                           |
 | `outputs.passed`           | The number of passed test cases.                                                                                    |
 | `outputs.skipped`          | The number of skipped test cases.                                                                                   |
-| `outputs.retried`          | The number of retried test cases.                                                                                   |
+| `outputs.retried`          | The number of retry attempts: every extra execution of a test that was run more than once (duplicated testcases with `check_retries`, or the reruns of a Surefire test). |
 | `outputs.failed`           | The number of failed test cases.                                                                                    |
 | `outputs.time`             | The total time of all test cases, in seconds.                                                                       |
+| `outputs.flaky`            | The number of flaky tests: tests that failed and then passed on a retry (needs `check_retries`, or Surefire reruns). |
 | `outputs.summary`          | The short summary of the junit report. In html format (as also constructed by GitHub for the summary).              |
 | `outputs.detailed_summary` | The detailed summary in HTML, including a table and optional collapsible failed-test logs. |
 | `outputs.flaky_summary`    | The full table with all flaky results in a summary. In html format (as also constructed by GitHub for the summary). |
