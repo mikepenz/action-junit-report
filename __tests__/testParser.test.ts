@@ -2584,3 +2584,118 @@ describe('flaky tests of maven surefire', () => {
     expect(testResult!.flakyCount).toBe(2) // flakyError, flakyFailure: they passed on a rerun
   })
 })
+
+describe('flaky failure reporting (annotate_flaky)', () => {
+  // parseFile(file, suiteRegex, includePassed, annotateNotice, checkRetries, ...defaults..., includeSkipped, budget, reportFlaky, annotateFlaky)
+  const parse = (file: string, annotateFlaky: boolean, includePassed = false) =>
+    parseFile(
+      `test_results/flaky_retries/${file}`,
+      '',
+      includePassed,
+      false,
+      true, // checkRetries
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined, // includeSkipped
+      undefined, // budget
+      false, // reportFlaky
+      annotateFlaky
+    )
+
+  it('does not add annotations without annotate_flaky', async () => {
+    const result = await parse('flaky_with_classname_file.xml', false)
+    expect(result!.globalAnnotations).toHaveLength(0)
+  })
+
+  it('reports a flaky test as one warning with the failure of its last failed attempt', async () => {
+    const result = await parse('flaky_with_classname_file.xml', true)
+    expect(result!.failedCount).toBe(0) // still passes
+    expect(result!.passedCount).toBe(3)
+    expect(result!.flakyCount).toBe(1)
+
+    // like a test that never passed is one failure with its last failure, a flaky test is one warning
+    expect(result!.globalAnnotations).toHaveLength(1)
+    const [annotation] = result!.globalAnnotations
+    expect(annotation.annotation_level).toBe('warning')
+    expect(annotation.status).toBe('success') // must not read as a failure
+    expect(annotation.retries).toBe(2)
+    expect(annotation.flaky).toBe(true)
+    expect(annotation.message).toBe('it broke') // the first failed attempt was 'it failed'
+    expect(annotation.raw_details).toContain('oh no')
+  })
+
+  it('reports the failure that came after a first success', async () => {
+    const result = await parse('flaky_success_first.xml', true)
+    expect(result!.failedCount).toBe(0)
+    expect(result!.flakyCount).toBe(1)
+    expect(result!.globalAnnotations).toHaveLength(1)
+    expect(result!.globalAnnotations[0].annotation_level).toBe('warning')
+    expect(result!.globalAnnotations[0].message).toBe('later error') // after 'later failure'
+  })
+
+  it('reports a Maven Surefire test that passed on a rerun as one warning too', async () => {
+    const result = await parseFile(
+      'test_results/maven_surefire_reruns/TEST-demo.RerunTest.xml',
+      '',
+      false, // includePassed
+      false, // annotateNotice
+      false, // checkRetries
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined, // includeSkipped
+      undefined, // budget
+      false, // reportFlaky
+      true // annotateFlaky
+    )
+    const warnings = result!.globalAnnotations.filter(a => a.annotation_level === 'warning')
+    expect(warnings.map(a => [a.title, a.message, a.retries, a.status])).toEqual([
+      ['RerunTest.passesAfterError', 'errors on the first run', 1, 'success'],
+      ['RerunTest.passesAfterFailure', 'fails on the first run ==> expected: <2> but was: <1>', 1, 'success']
+    ])
+    // the tests that kept failing are failures, as before
+    expect(result!.globalAnnotations.filter(a => a.annotation_level === 'failure')).toHaveLength(2)
+  })
+
+  it('reports the failures of a flaky test that also had a skipped attempt', async () => {
+    const result = await parse('flaky_skips.xml', true, true)
+    expect(result!.flakyCount).toBe(1) // only fail_skip_pass has both a failure and a success
+    const warnings = result!.globalAnnotations.filter(a => a.annotation_level === 'warning')
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0].message).toBe('first')
+    // a skip never hides a failure: these two still fail
+    const failures = result!.globalAnnotations.filter(a => a.annotation_level === 'failure')
+    expect(failures.map(a => a.title).sort()).toEqual(['T.fail_then_skip', 'T.skip_then_fail'])
+  })
+
+  it('does not call a test that passed every attempt flaky', async () => {
+    const result = await parse('duplicate_passes.xml', true)
+    expect(result!.globalAnnotations).toHaveLength(0)
+  })
+
+  it('does not call a test that failed every attempt flaky', async () => {
+    const result = await parse('flaky_all_failures.xml', true)
+    expect(result!.failedCount).toBe(1)
+    expect(result!.globalAnnotations.filter(a => a.annotation_level === 'warning')).toHaveLength(0)
+    const failures = result!.globalAnnotations.filter(a => a.status === 'failure')
+    expect(failures).toHaveLength(1)
+    expect(failures[0].message).toBe('third error')
+  })
+})

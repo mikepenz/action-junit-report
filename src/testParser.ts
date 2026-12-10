@@ -324,7 +324,8 @@ export async function parseFile(
   resolveIgnoreClassname = false,
   includeSkipped = false,
   budget: ParseBudget = {remaining: -1, truncated: false},
-  reportFlaky = false
+  reportFlaky = false,
+  annotateFlaky = false
 ): Promise<ActualTestResult | undefined> {
   core.debug(`Parsing file ${file}`)
 
@@ -378,7 +379,8 @@ export async function parseFile(
     resolveIgnoreClassname,
     includeSkipped,
     budget,
-    reportFlaky
+    reportFlaky,
+    annotateFlaky
   )
 
   if (testResult !== undefined) {
@@ -499,7 +501,8 @@ async function parseSuite(
   resolveIgnoreClassname = false,
   includeSkipped = false,
   budget: ParseBudget = {remaining: -1, truncated: false},
-  reportFlaky = false
+  reportFlaky = false,
+  annotateFlaky = false
 ): Promise<ActualTestResult | undefined> {
   if (!suite) {
     // not a valid suite, return fast
@@ -552,7 +555,8 @@ async function parseSuite(
       limit,
       resolveIgnoreClassname,
       includeSkipped,
-      reportFlaky
+      reportFlaky,
+      annotateFlaky
     )
 
     // expand global annotations array
@@ -598,7 +602,8 @@ async function parseSuite(
       resolveIgnoreClassname,
       includeSkipped,
       budget,
-      reportFlaky
+      reportFlaky,
+      annotateFlaky
     )
 
     if (childSuiteResult) {
@@ -801,6 +806,29 @@ function attemptRank(testcase: any): AttemptRank {
   return testcase.failure || testcase.error ? AttemptRank.Failed : AttemptRank.Passed
 }
 
+/**
+ * The failure of the last failed attempt of a flaky test: the last of the duplicated testcases that failed
+ * (check_retries), or the last `flakyFailure` / `flakyError` of a Maven Surefire test, which keeps its stack trace
+ * in a child element.
+ */
+function lastFailedAttempt(testcase: any): TestCaseIssue | null {
+  const attempts: any[] = testcase.failedAttempts ?? []
+  const attempt = attempts[attempts.length - 1]
+  if (attempt) {
+    const issues = [attempt.failure, attempt.error].flatMap(issue =>
+      !issue ? [] : Array.isArray(issue) ? issue : [issue]
+    )
+    return issues[issues.length - 1] ?? null
+  }
+  const reruns: any[] = flakyRerunElements.flatMap(element => {
+    const value = testcase[element]
+    return !value ? [] : Array.isArray(value) ? value : [value]
+  })
+  const rerun = reruns[reruns.length - 1]
+  if (!rerun) return null
+  return {_attributes: rerun._attributes, _text: rerun._text ?? rerun.stackTrace?._text}
+}
+
 async function parseTestCases(
   suiteName: string,
   suiteFile: string | null,
@@ -819,7 +847,8 @@ async function parseTestCases(
   limit = -1,
   resolveIgnoreClassname = false,
   includeSkipped = false,
-  reportFlaky = false
+  reportFlaky = false,
+  annotateFlaky = false
 ): Promise<TestCasesResult> {
   const toIssueArray = (value: any): TestCaseIssue[] => {
     if (!value) return []
@@ -837,44 +866,49 @@ async function parseTestCases(
     // Use a compound key including name, classname (if available), and file (if available)
     // to prevent accidental duplicate matches across different test classes/files
     const testcaseMap = new Map<string, any>()
-    const failedKeys = new Set<string>() // tests with at least one failed attempt
     for (const testcase of testcases) {
       const name = testcase._attributes.name
       const classname = testcase._attributes.classname || ''
       const file = testcase._attributes.file || ''
       const key = `${name}|${classname}|${file}`
 
-      if (attemptRank(testcase) === AttemptRank.Failed) {
-        failedKeys.add(key)
-      }
-
       if (testcaseMap.get(key) !== undefined) {
         // testcase with matching key exists - this test was retried
         const previous = testcaseMap.get(key)
+        const rank = attemptRank(testcase)
+        const previousRank = attemptRank(previous)
 
         // Increment retry count for each additional occurrence
         const currentRetries = (previous.retries || 0) + 1
         retriedCount += 1
 
-        if (attemptRank(testcase) >= attemptRank(previous)) {
-          // Success beats failure beats skip, and the latest attempt wins among equals
+        if (rank >= previousRank) {
+          // Success beats failure beats skip, and the latest attempt wins among equals.
+          // The failed attempts a testcase carries are the ones before it, in order.
           testcase.retries = currentRetries
+          testcase.failedAttempts =
+            previousRank === AttemptRank.Failed ? [...previous.failedAttempts, previous] : previous.failedAttempts
           testcaseMap.set(key, testcase)
           core.debug(`Retried test, keeping the latest attempt for: ${key}`)
         } else {
-          // A worse attempt than the kept one: keep the previous result
+          // A worse attempt than the kept one: keep the previous result, remembering a failure in case it is a success
           previous.retries = currentRetries
+          if (rank === AttemptRank.Failed) {
+            previous.failedAttempts.push(testcase)
+          }
           core.debug(`Retried test, keeping the better attempt for: ${key}`)
         }
       } else {
+        // Every kept testcase carries the failed attempts that are not itself: a passing one reports them as flaky.
+        testcase.failedAttempts = []
         testcaseMap.set(key, testcase)
       }
     }
 
     // A test with a failed attempt that passed in the end is flaky. retriedCount counts every extra attempt,
     // so a test retried twice adds 2 there but only 1 here.
-    for (const [key, testcase] of testcaseMap) {
-      if (failedKeys.has(key) && attemptRank(testcase) === AttemptRank.Passed) {
+    for (const testcase of testcaseMap.values()) {
+      if (attemptRank(testcase) === AttemptRank.Passed && testcase.failedAttempts.length > 0) {
         testcase.flaky = true
         flakyCount++
       }
@@ -923,8 +957,11 @@ async function parseTestCases(
       flakyCount++
     }
 
-    // A flaky test (failed, then passed on retry) is processed to report it in the flaky summary
-    const isFlaky = reportFlaky && testcase.flaky === true
+    // With annotate_flaky, a flaky test (failed, then passed on a retry) is one warning with the failure of its last
+    // failed attempt, like a test that never passed is one failure with the failure of its last attempt.
+    const flakyIssue: TestCaseIssue | null =
+      annotateFlaky && testcase.flaky === true ? lastFailedAttempt(testcase) : null
+    const isFlaky = (reportFlaky || annotateFlaky) && testcase.flaky === true
 
     // If this isn't reported as a failure and processing all passed tests
     // isn't enabled, then skip the rest of the processing.
@@ -935,7 +972,7 @@ async function parseTestCases(
     }
 
     // Handle multiple failures/errors or single case (success/skip).
-    const issuesToProcess = issues.length > 0 ? issues : [null] // Process at least once for non-failure cases
+    const issuesToProcess = issues.length > 0 ? issues : [flakyIssue] // Process at least once for non-failure cases
 
     for (let failureIndex = 0; failureIndex < issuesToProcess.length; failureIndex++) {
       // keep counting test cases past the annotations limit, only stop creating annotations
@@ -955,7 +992,7 @@ async function parseTestCases(
         testTime,
         skip,
         success,
-        annotationLevel,
+        flakyIssue ? 'warning' : annotationLevel,
         rerunsCount,
         annotateNotice,
         failed,
@@ -1014,7 +1051,8 @@ export async function parseTestReports(
   includeSkipped = false,
   excludeReportPaths: string[] = [],
   maxTestCases = -1,
-  reportFlaky = false
+  reportFlaky = false,
+  annotateFlaky = false
 ): Promise<TestResult> {
   core.debug(`Process test report for: ${reportPaths} (${checkName})`)
   const files = await glob(reportPaths, {follow: followSymlink, ignore: excludeReportPaths})
@@ -1057,7 +1095,8 @@ export async function parseTestReports(
       resolveIgnoreClassname,
       includeSkipped,
       budget,
-      reportFlaky
+      reportFlaky,
+      annotateFlaky
     )
 
     if (!testResult) continue
