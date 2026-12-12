@@ -103,6 +103,7 @@ export async function run(): Promise<void> {
       failed: 0,
       passed: 0,
       retried: 0,
+      flaky: 0,
       time: 0,
       foundFiles: 0,
       globalAnnotations: [],
@@ -132,13 +133,15 @@ export async function run(): Promise<void> {
         resolveIgnoreClassname,
         includeSkipped && detailedSummary, // skipped tests are only listed in the detailed summary
         excludeReportPaths,
-        maxTestCases
+        maxTestCases,
+        flakySummary
       )
       mergedResult.totalCount += testResult.totalCount
       mergedResult.skipped += testResult.skipped
       mergedResult.failed += testResult.failed
       mergedResult.passed += testResult.passed
       mergedResult.retried += testResult.retried
+      mergedResult.flaky += testResult.flaky
       mergedResult.time += testResult.time
 
       if (moduleRegex) {
@@ -159,6 +162,7 @@ export async function run(): Promise<void> {
     core.setOutput('skipped', mergedResult.skipped)
     core.setOutput('failed', mergedResult.failed)
     core.setOutput('retried', mergedResult.retried)
+    core.setOutput('flaky', mergedResult.flaky)
     core.setOutput('time', mergedResult.time)
 
     if (!(mergedResult.totalCount > 0 || mergedResult.skipped > 0) && requireTests) {
@@ -191,7 +195,8 @@ export async function run(): Promise<void> {
             updateCheck,
             annotateNotice,
             jobName,
-            includePassed
+            includePassed,
+            flakySummary
           )
           if (checkInfo) {
             checkInfos.push(checkInfo)
