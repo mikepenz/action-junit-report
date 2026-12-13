@@ -29,6 +29,10 @@ export function buildSummaryTables(
     return [[], [], [], () => '']
   }
 
+  // the flaky tests are among the passed ones: "4 passed (2 flaky)"
+  const flakyNote = (testResult: TestResult): string =>
+    flakySummary && testResult.flaky > 0 ? ` (${testResult.flaky} flaky)` : ''
+
   const passedHeader = hasTests ? (hasPassed ? (hasFailed ? 'Passed ☑️' : 'Passed ✅') : 'Passed') : 'Passed ❌️'
   const skippedHeader = hasSkipped ? 'Skipped ⚠️' : 'Skipped'
   const failedHeader = hasFailed ? 'Failed ❌️' : 'Failed'
@@ -88,7 +92,9 @@ export function buildSummaryTables(
     const row = [
       escapeHtml(testResult.checkName),
       includeEmptyInSummary || testResult.totalCount > 0 ? `${testResult.totalCount} ran` : ``,
-      includeEmptyInSummary || testResult.passed > 0 ? `${testResult.passed} ${passedIcon}` : ``,
+      includeEmptyInSummary || testResult.passed > 0
+        ? `${testResult.passed} ${passedIcon}${flakyNote(testResult)}`
+        : ``,
       includeEmptyInSummary || testResult.skipped > 0 ? `${testResult.skipped} ${skippedIcon}` : ``,
       includeEmptyInSummary || testResult.failed > 0 ? `${testResult.failed} ${failedIcon}` : ``
     ]
@@ -164,7 +170,9 @@ export function buildSummaryTables(
       }
 
       if (flakySummary) {
-        const flakyAnnotations = annotations.filter(annotation => annotation.retries > 0)
+        // flaky: failed and then passed. A test that never passed is a failure (listed as such in the details),
+        // and one that passed every time it ran is not flaky
+        const flakyAnnotations = annotations.filter(annotation => annotation.flaky)
         if (flakyAnnotations.length > 0) {
           flakyTable.push([{data: `<strong>${escapeHtml(testResult.checkName)}</strong>`, colspan}])
           for (const annotation of flakyAnnotations) {

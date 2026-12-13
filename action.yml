@@ -115,7 +115,7 @@ inputs:
     required: false
     default: 'false'
   flaky_summary:
-    description: 'Include table with all flaky results in summary'
+    description: 'Include table with the flaky results in summary: the tests that failed and then passed on a retry. A test that never passed, or that passed every time it ran, is not flaky. With check_retries, they are listed even without include_passed, and it adds the number of flaky tests to the passed count of the summary table, and the numbers of flaky tests and of retried attempts to the title of the check'
     required: false
     default: 'false'
   verbose_summary:
@@ -179,6 +179,10 @@ inputs:
     description: 'Truncate stack traces from test output to 2 lines in annotations'
     required: false
     default: 'true'
+  annotate_flaky:
+    description: 'Report a flaky test (one that failed and then passed on a retry) as a warning annotation with the failure of its last failed attempt, and list it in the flaky summary. The test still counts as passed. Works with check_retries and with the reruns of Maven Surefire.'
+    required: false
+    default: 'false'
   resolve_ignore_classname:
     description: 'Force ignore test case classname from the xml report (This can help fix issues with some tools/languages)'
     required: false
@@ -200,7 +204,9 @@ outputs:
   failed:
     description: 'The count of all failed tests'
   retried:
-    description: 'The count of all retried tests'
+    description: 'The number of retry attempts: every extra execution of a test that was run more than once (duplicated testcases with check_retries, or the reruns of a Surefire test)'
+  flaky:
+    description: 'The number of flaky tests: tests that failed and then passed on a retry (needs check_retries, or Surefire reruns)'
   time:
     description: 'The total time taken for all the tests'
   summary:

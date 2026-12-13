@@ -12,6 +12,7 @@ const DEFAULT_INPUTS: Record<string, string> = {
   follow_symlink: 'false',
   truncate_stack_traces: 'true',
   resolve_ignore_classname: 'false',
+  annotate_flaky: 'false',
   skip_annotations: 'true',
   job_summary: 'false',
   comment: 'false'
