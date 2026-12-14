@@ -757,6 +757,24 @@ function countReruns(testcase: any): number {
   return count
 }
 
+function isSkipped(testcase: any): boolean {
+  return Boolean(
+    testcase.skipped || testcase._attributes.status === 'disabled' || testcase._attributes.status === 'ignored'
+  )
+}
+
+/** How good an attempt of a retried test is, when picking the one to report: Success > Failure > Skip. */
+enum AttemptRank {
+  Skipped,
+  Failed,
+  Passed
+}
+
+function attemptRank(testcase: any): AttemptRank {
+  if (isSkipped(testcase)) return AttemptRank.Skipped
+  return testcase.failure || testcase.error ? AttemptRank.Failed : AttemptRank.Passed
+}
+
 async function parseTestCases(
   suiteName: string,
   suiteFile: string | null,
@@ -798,31 +816,22 @@ async function parseTestCases(
       const key = `${name}|${classname}|${file}`
 
       if (testcaseMap.get(key) !== undefined) {
-        // testcase with matching key exists - this is a flaky test
-        const failed = testcase.failure || testcase.error
+        // testcase with matching key exists - this test was retried
         const previous = testcaseMap.get(key)
-        const previousFailed = previous.failure || previous.error
 
         // Increment retry count for each additional occurrence
         const currentRetries = (previous.retries || 0) + 1
+        retriedCount += 1
 
-        if (!failed) {
-          // Current execution is successful - use this as the final result
-          // The test is flaky but ultimately passed
+        if (attemptRank(testcase) >= attemptRank(previous)) {
+          // Success beats failure beats skip, and the latest attempt wins among equals
           testcase.retries = currentRetries
           testcaseMap.set(key, testcase)
-          retriedCount += 1
-          core.debug(`Flaky test succeeded after retry for: ${key}`)
-        } else if (!previousFailed) {
-          // Previous was successful, current failed - keep the successful one
-          previous.retries = currentRetries
-          retriedCount += 1
-          core.debug(`Flaky test: keeping success, dropping failure for: ${key}`)
+          core.debug(`Retried test, keeping the latest attempt for: ${key}`)
         } else {
-          // Both failed - keep tracking retries but keep the previous
+          // A worse attempt than the kept one: keep the previous result
           previous.retries = currentRetries
-          retriedCount += 1
-          core.debug(`Flaky test: multiple failures for: ${key}`)
+          core.debug(`Retried test, keeping the better attempt for: ${key}`)
         }
       } else {
         testcaseMap.set(key, testcase)
@@ -844,8 +853,7 @@ async function parseTestCases(
     const errorIssues = toIssueArray(testcase.error)
     const issues = [...failureIssues, ...errorIssues]
     const testFailure = issues.length > 0 // test failed
-    const skip =
-      testcase.skipped || testcase._attributes.status === 'disabled' || testcase._attributes.status === 'ignored'
+    const skip = isSkipped(testcase)
     const failed = testFailure && !skip // test failure, but was skipped -> don't fail if a ignored test failed
     const success = !testFailure // not a failure -> thus a success
     const annotationLevel = success || skip ? 'notice' : 'failure' // a skipped test shall not fail the run
