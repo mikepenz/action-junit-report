@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="retries" tests="14" failures="3" skipped="2" time="9.0">
+    <!-- one testcase per attempt, as gotestsum writes them when it reruns the failed tests -->
+
+    <!-- ran once and passed: not retried -->
+    <testcase classname="example.RetriedTest" name="PassFirstTry" time="0.1" />
+
+    <!-- passed every time it ran: retried, but never failed, so not flaky -->
+    <testcase classname="example.RetriedTest" name="PassTwice" time="0.2" />
+    <testcase classname="example.RetriedTest" name="PassTwice" time="0.2" />
+
+    <!-- flaky: failed, then passed -->
+    <testcase classname="example.RetriedTest" name="FailThenPass" time="0.5"><failure message="timeout">timeout waiting for the payment gateway</failure></testcase>
+    <testcase classname="example.RetriedTest" name="FailThenPass" time="0.5" />
+
+    <!-- flaky: failed twice, then passed -->
+    <testcase classname="example.RetriedTest" name="FailTwiceThenPass" time="0.5"><failure message="boom on attempt 1">boom on attempt 1</failure></testcase>
+    <testcase classname="example.RetriedTest" name="FailTwiceThenPass" time="0.5"><failure message="boom on attempt 2">boom on attempt 2</failure></testcase>
+    <testcase classname="example.RetriedTest" name="FailTwiceThenPass" time="0.5" />
+
+    <!-- flaky: passed first, failed on a later attempt: the success is kept -->
+    <testcase classname="example.RetriedTest" name="PassThenFail" time="0.5" />
+    <testcase classname="example.RetriedTest" name="PassThenFail" time="0.5"><failure message="late">late failure</failure></testcase>
+
+    <!-- never passed: a real failure, retried -->
+    <testcase classname="example.RetriedTest" name="FailTwice" time="0.5"><failure message="nope on attempt 1">nope on attempt 1</failure></testcase>
+    <testcase classname="example.RetriedTest" name="FailTwice" time="0.5"><failure message="nope on attempt 2">nope on attempt 2</failure></testcase>
+
+    <!-- failed, then skipped: the failure is kept -->
+    <testcase classname="example.RetriedTest" name="FailThenSkip" time="0.5"><failure message="nope">nope</failure></testcase>
+    <testcase classname="example.RetriedTest" name="FailThenSkip" time="0.0"><skipped /></testcase>
+
+    <!-- skipped on every attempt -->
+    <testcase classname="example.RetriedTest" name="SkipTwice" time="0.0"><skipped /></testcase>
+    <testcase classname="example.RetriedTest" name="SkipTwice" time="0.0"><skipped /></testcase>
+
+    <!-- reruns as children of one testcase, as Maven Surefire writes them -->
+    <testcase classname="example.SurefireTest" name="PassAfterFailure" time="0.4">
+      <flakyFailure message="boom" type="java.lang.AssertionError"><stackTrace>java.lang.AssertionError: boom</stackTrace></flakyFailure>
+    </testcase>
+    <testcase classname="example.SurefireTest" name="PassAfterTwoErrors" time="0.4">
+      <flakyError message="npe on run 1" type="java.lang.NullPointerException"><stackTrace>java.lang.NullPointerException: run 1</stackTrace></flakyError>
+      <flakyError message="npe on run 2" type="java.lang.NullPointerException"><stackTrace>java.lang.NullPointerException: run 2</stackTrace></flakyError>
+    </testcase>
+    <testcase classname="example.SurefireTest" name="FailAfterTwoReruns" time="0.4">
+      <failure message="nope on run 1" type="java.lang.AssertionError">nope on run 1</failure>
+      <rerunFailure message="nope on rerun 1" type="java.lang.AssertionError"><stackTrace>nope on rerun 1</stackTrace></rerunFailure>
+      <rerunFailure message="nope on rerun 2" type="java.lang.AssertionError"><stackTrace>nope on rerun 2</stackTrace></rerunFailure>
+    </testcase>
+  </testsuite>
+</testsuites>

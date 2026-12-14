@@ -1,5 +1,5 @@
 import {vi, describe, it, expect, beforeEach, afterEach} from 'vitest'
-import {annotateTestResult, attachComment, buildCommentIdentifier} from '../src/annotator.js'
+import {annotateTestResult, attachComment, buildCommentIdentifier, buildTitle} from '../src/annotator.js'
 import {buildSummaryTables} from '../src/table.js'
 import {parseTestReports, TestResult} from '../src/testParser.js'
 
@@ -438,6 +438,7 @@ const buildTestResult = (annotationCount: number, totalCount = 100): TestResult 
   failed: annotationCount,
   passed: totalCount - annotationCount,
   retried: 0,
+  flaky: 0,
   time: 0,
   foundFiles: 1,
   globalAnnotations: Array.from({length: annotationCount}, (_, i) => ({
@@ -642,6 +643,7 @@ describe('annotateTestResult annotation limits', () => {
     failed: 1,
     passed: 0,
     retried: 0,
+    flaky: 0,
     time: 0,
     foundFiles: 1,
     globalAnnotations: [
@@ -707,5 +709,51 @@ describe('annotateTestResult annotation limits', () => {
 
     expect(mockOctokit.rest.checks.update).toHaveBeenCalledTimes(1)
     expectWithinLimits(mockOctokit.rest.checks.update.mock.calls[0][0].output.annotations)
+  })
+})
+
+describe('buildTitle', () => {
+  const result = (overrides: Partial<TestResult>): TestResult => ({
+    checkName: 'check',
+    summary: '',
+    totalCount: 10,
+    skipped: 1,
+    failed: 1,
+    passed: 8,
+    retried: 0,
+    flaky: 0,
+    time: 0,
+    foundFiles: 1,
+    globalAnnotations: [],
+    testResults: [],
+    ...overrides
+  })
+
+  it('says so when there are no test results', () => {
+    expect(buildTitle(result({totalCount: 0, skipped: 0, failed: 0, passed: 0}), true)).toBe('No test results found!')
+  })
+
+  it('is unchanged when nothing was retried', () => {
+    expect(buildTitle(result({}), true)).toBe('10 tests run, 8 passed, 1 skipped, 1 failed.')
+  })
+
+  it('is unchanged without flaky_summary, even if tests were retried', () => {
+    expect(buildTitle(result({flaky: 1, retried: 3}))).toBe('10 tests run, 8 passed, 1 skipped, 1 failed.')
+  })
+
+  it('mentions flaky tests', () => {
+    expect(buildTitle(result({flaky: 1, retried: 1}), true)).toBe(
+      '10 tests run, 8 passed, 1 skipped, 1 failed, 1 flaky, 1 retried.'
+    )
+  })
+
+  it('counts flaky tests and retry attempts separately', () => {
+    expect(buildTitle(result({flaky: 1, retried: 3}), true)).toBe(
+      '10 tests run, 8 passed, 1 skipped, 1 failed, 1 flaky, 3 retried.'
+    )
+  })
+
+  it('mentions retries of a test that kept failing, which is not flaky', () => {
+    expect(buildTitle(result({retried: 2}), true)).toBe('10 tests run, 8 passed, 1 skipped, 1 failed, 2 retried.')
   })
 })
