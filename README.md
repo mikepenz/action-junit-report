@@ -230,6 +230,36 @@ you can increase the memory allocation by setting an environment variable
 </p>
 </details>
 
+#### Publish reports from a separate policy gate
+
+A producer can write a JUnit `<skipped>` case for a policy hold and exit with a failure. A mixed report with one pass and
+one held case can still produce a successful report check. `require_passed_tests` checks for at least one passing case.
+
+Let the policy step fail normally, then use `!cancelled()` to publish its JUnit report after success or failure. This
+example uses [saved assessment fixtures and the Hermes Rubric gate](https://github.com/hermes-labs-ai/hermes-rubric/tree/v1.3.2/examples/junit).
+It assumes the assessment JSON files exist in the workspace. See [PR run permissions](#pr-run-permissions) for publishing checks.
+
+```yaml
+- name: Gate saved assessments
+  id: assessment-gate
+  uses: hermes-labs-ai/hermes-rubric/.github/actions/assessment-gate@d2b5079f634992db30b43c0dc10812426c4b9871 # v1.3.2
+  with:
+    minimum-score: '8'
+    report-path: ${{ runner.temp }}/assessment.xml
+    cases: |
+      candidate=artifacts/candidate-assessment.json
+      fallback=artifacts/fallback-assessment.json
+- name: Publish assessment report
+  if: ${{ !cancelled() && steps.assessment-gate.outcome != 'skipped' }}
+  uses: mikepenz/action-junit-report@v6
+  with:
+    check_name: Assessment results
+    report_paths: ${{ runner.temp }}/assessment.xml
+```
+
+When configuring required checks, select the workflow job that runs the policy gate. The `Assessment results` check
+shows the outcomes recorded in the JUnit report.
+
 ### Action outputs
 
 After action execution it will return the test counts as output.
