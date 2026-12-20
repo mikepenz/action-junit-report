@@ -1,5 +1,11 @@
 import {vi, describe, it, expect, beforeEach, afterEach} from 'vitest'
-import {annotateTestResult, attachComment, buildCommentIdentifier, buildTitle} from '../src/annotator.js'
+import {
+  annotateTestResult,
+  attachComment,
+  buildCommentIdentifier,
+  buildTitle,
+  findRunningJobCheckRunId
+} from '../src/annotator.js'
 import {buildSummaryTables} from '../src/table.js'
 import {parseTestReports, TestResult} from '../src/testParser.js'
 
@@ -17,14 +23,16 @@ const mockContextData = vi.hoisted(() => ({
 // Mock the octokit returned by github.getOctokit
 const mockGetOctokit = vi.hoisted(() => vi.fn())
 
-// Mock core.warning function
+// Mock core.warning and core.info functions
 const mockWarning = vi.hoisted(() => vi.fn())
+const mockInfo = vi.hoisted(() => vi.fn())
 
 vi.mock('@actions/core', async () => {
   const actual = await vi.importActual('@actions/core')
   return {
     ...actual,
-    warning: mockWarning
+    warning: mockWarning,
+    info: mockInfo
   }
 })
 
@@ -554,6 +562,118 @@ describe('annotateTestResult with update_check', () => {
     expect(mockWarning).toHaveBeenCalledWith(
       expect.stringContaining("No in progress check named 'build' found for sha")
     )
+  })
+})
+
+describe('annotateTestResult with the running job check run', () => {
+  let mockOctokit: any
+
+  beforeEach(() => {
+    mockOctokit = {
+      rest: {checks: {listForRef: vi.fn(), update: vi.fn().mockResolvedValue({}), create: vi.fn()}}
+    }
+    mockGetOctokit.mockReturnValue(mockOctokit)
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('updates the given check run without looking it up by name', async () => {
+    const checkInfo = await annotateTestResult(
+      buildTestResult(1),
+      'token',
+      'sha',
+      true,
+      false,
+      true,
+      false,
+      'build',
+      true,
+      false,
+      77
+    )
+
+    expect(mockOctokit.rest.checks.listForRef).not.toHaveBeenCalled()
+    expect(mockOctokit.rest.checks.create).not.toHaveBeenCalled()
+    expect(mockOctokit.rest.checks.update).toHaveBeenCalledTimes(1)
+    expect(mockOctokit.rest.checks.update.mock.calls[0][0].check_run_id).toBe(77)
+    expect(checkInfo).toEqual({name: 'JUnit Test Report', url: 'https://github.com/test-owner/test-repo/runs/77'})
+  })
+})
+
+describe('findRunningJobCheckRunId', () => {
+  const savedEnv = {...process.env}
+  let mockOctokit: any
+  const job = (id: number, status: string, runner_name: string) => ({id, status, runner_name})
+
+  beforeEach(() => {
+    process.env['GITHUB_RUN_ID'] = '123'
+    process.env['GITHUB_RUN_ATTEMPT'] = '2'
+    process.env['RUNNER_NAME'] = 'runner-a'
+    mockOctokit = {
+      paginate: vi.fn().mockResolvedValue([]),
+      rest: {actions: {listJobsForWorkflowRunAttempt: vi.fn()}}
+    }
+  })
+
+  afterEach(() => {
+    process.env = {...savedEnv}
+    vi.clearAllMocks()
+  })
+
+  it('returns the in progress job of the runner, independent of the job name', async () => {
+    mockOctokit.paginate.mockResolvedValue([
+      job(1, 'completed', 'runner-a'),
+      job(2, 'in_progress', 'runner-b'),
+      job(3, 'in_progress', 'runner-a')
+    ])
+
+    expect(await findRunningJobCheckRunId(mockOctokit)).toBe(3)
+    expect(mockOctokit.paginate).toHaveBeenCalledWith(mockOctokit.rest.actions.listJobsForWorkflowRunAttempt, {
+      owner: 'test-owner',
+      repo: 'test-repo',
+      run_id: 123,
+      attempt_number: 2,
+      per_page: 100
+    })
+  })
+
+  it('uses the first attempt without GITHUB_RUN_ATTEMPT', async () => {
+    delete process.env['GITHUB_RUN_ATTEMPT']
+    mockOctokit.paginate.mockResolvedValue([job(3, 'in_progress', 'runner-a')])
+
+    expect(await findRunningJobCheckRunId(mockOctokit)).toBe(3)
+    expect(mockOctokit.paginate.mock.calls[0][1].attempt_number).toBe(1)
+  })
+
+  it('returns undefined without a matching job', async () => {
+    mockOctokit.paginate.mockResolvedValue([job(1, 'completed', 'runner-a'), job(2, 'in_progress', 'runner-b')])
+
+    expect(await findRunningJobCheckRunId(mockOctokit)).toBeUndefined()
+  })
+
+  it('returns undefined when several jobs match', async () => {
+    mockOctokit.paginate.mockResolvedValue([job(1, 'in_progress', 'runner-a'), job(2, 'in_progress', 'runner-a')])
+
+    expect(await findRunningJobCheckRunId(mockOctokit)).toBeUndefined()
+  })
+
+  it('returns undefined without the run or runner environment', async () => {
+    delete process.env['RUNNER_NAME']
+    expect(await findRunningJobCheckRunId(mockOctokit)).toBeUndefined()
+
+    process.env['RUNNER_NAME'] = 'runner-a'
+    delete process.env['GITHUB_RUN_ID']
+    expect(await findRunningJobCheckRunId(mockOctokit)).toBeUndefined()
+    expect(mockOctokit.paginate).not.toHaveBeenCalled()
+  })
+
+  it('returns undefined when the jobs can not be listed, e.g. without actions: read', async () => {
+    mockOctokit.paginate.mockRejectedValue(new Error('Resource not accessible by integration'))
+
+    expect(await findRunningJobCheckRunId(mockOctokit)).toBeUndefined()
+    expect(mockInfo).toHaveBeenCalledWith(expect.stringContaining("Grant 'actions: read'"))
   })
 })
 

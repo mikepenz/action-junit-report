@@ -94,6 +94,7 @@ The failure is annotated inline, on the line the test failed on:
 | [Common Configurations](#common-configurations) | `report_paths` per build tool, Node heap tuning |
 | [Action outputs](#action-outputs) | `total`, `passed`, `failed`, `summary`, `report_url`, … |
 | [PR run permissions](#pr-run-permissions) | Forks, `workflow_run`, and `annotate_only` |
+| [Check shown under another workflow](#check-shown-under-another-workflow) | Why it happens, and how `update_check` avoids it |
 | [Contribute](#contribute-) | Build and test the action locally |
 
 ### What's included 🚀
@@ -159,7 +160,7 @@ jobs:
 | `bread_crumb_delimiter`      | Optional. Defines the delimiter characters between the breadcrumb elements. Defaults to: `/`.                                                                                                       |
 | `summary`                    | Optional. Additional text to summary output                                                                                                                                                         |
 | `check_annotations`          | Optional. Defines if the checks will include annotations. If disabled skips all annotations for the check. (This does not affect `annotate_only`, which uses no checks).                            |
-| `update_check`               | Optional. Updates the check of the running job (see `job_name`) instead of creating a new check. Default: `false`.                                                                                  |
+| `update_check`               | Optional. Updates the check of the running job instead of creating a new check, so the results always show with the job (see [Check shown under another workflow](#check-shown-under-another-workflow)). Default: `false`. |
 | `annotate_only`              | Optional. Will only annotate the results on the files, won't create a check run. Defaults to `false`.                                                                                               |
 | `transformers`               | Optional. Array of `Transformer`s offering the ability to adjust the fileName. Each `searchValue` is a regular expression replaced by its `replaceValue`, e.g. `[{"searchValue":"::","replaceValue":"/"}]` for Rust module paths. Defaults to: `[]`. |
 | `job_summary`                | Optional. Enables the publishing of the job summary for the results. Defaults to `true`. May be required to disable [Enterprise Server](https://github.com/mikepenz/action-junit-report/issues/637) |
@@ -179,7 +180,7 @@ jobs:
 | `updateComment`              | Optional. If a prior action run comment exists, it is updated. If disabled, new comments are creted for each run. Defaults to `true`.                                                               |
 | `annotate_notice`            | Optional. Annotate passed test results along with warning/failed ones. Defaults to `false`. (Changed in v3.5.0)                                                                                     |
 | `follow_symlink`             | Optional. Enables to follow symlinks when searching test files via the globber. Defaults to `false`.                                                                                                |
-| `job_name`                   | Optional. Specify the name of a check to update with `update_check`. Must match the check name of the running job, including a custom job `name` or matrix values. Defaults to `github.job`.        |
+| `job_name`                   | Optional. Name of the check to update with `update_check`. Only needed when the running job can't be found automatically (no `actions: read`), or to update another check; must match the job's check name, including a custom job `name` or matrix values. Defaults to `github.job`. |
 | `annotations_limit`          | Optional. Specify the limit for annotations. Test cases past the limit are still counted in the totals. Defaults to: `No Limit`.                                                                    |
 | `max_test_cases`             | Optional. Hard cap on the number of test cases parsed per `report_paths` entry, to bound work on massive reports. Parsing stops once reached, so totals and the conclusion can be incomplete (a warning is logged). Defaults to: `No Limit`. |
 | `skip_annotations`           | Optional. Setting this flag will result in no annotations being added to the run. Defaults to `false`.                                                                                              |
@@ -254,6 +255,30 @@ A full set list of possible output values for this action.
 | `outputs.detailed_summary` | The detailed summary in HTML, including a table and optional collapsible failed-test logs. |
 | `outputs.flaky_summary`    | The full table with all flaky results in a summary. In html format (as also constructed by GitHub for the summary). |
 | `outputs.report_url`       | The URL(s) to the test report(s). If multiple reports are created, they are separated by newlines.                  |
+
+### Check shown under another workflow
+
+When several workflows run for the same commit (for example `CI`, `CodeQL` and `Dependency Review` on a pull request), the check runs created by this action can show up under one of the *other* workflows. GitHub adds every check run created through the Checks API to the oldest check suite of the `github-actions` app for that commit, and the API offers no way to choose a suite ([discussion](https://github.com/orgs/community/discussions/24616)). Which workflow wins depends on which one starts first, so it only happens sometimes.
+
+Use `update_check` to avoid it. It reports the results on the check run of the job running the action, which always belongs to the right workflow:
+
+```yml
+permissions:
+  checks: write
+  actions: read # lets the action find the running job, without it `job_name` has to match the job's check name
+
+steps:
+  - uses: mikepenz/action-junit-report@v6
+    with:
+      report_paths: '**/build/test-results/test/TEST-*.xml'
+      update_check: true
+```
+
+Compared to the default there are a few differences:
+
+- The check run of the job is updated, so several results (`check_name` lists, `group_reports: false`, `module_reports`) and several steps in the same job overwrite each other's title and summary. The annotations are kept.
+- Updating a running job does not set a conclusion, so a test failure only fails the job with `fail_on_failure: true`.
+- With `annotate_only: true` the annotations and the job summary stay in the right workflow as well, without any check run.
 
 ### PR run permissions
 

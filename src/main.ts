@@ -1,6 +1,6 @@
 import * as core from '@actions/core'
 import * as github from '@actions/github'
-import {annotateTestResult, attachComment, attachSummary, CheckInfo} from './annotator.js'
+import {annotateTestResult, attachComment, attachSummary, CheckInfo, findRunningJobCheckRunId} from './annotator.js'
 import {addToModuleResults, parseTestReports, TestResult, ungroupTestResult} from './testParser.js'
 import {buildTable, readTransformers, retrieve, splitList} from './utils.js'
 import {GitHub} from '@actions/github/lib/utils'
@@ -187,6 +187,11 @@ export async function run(): Promise<void> {
     const checkInfos: CheckInfo[] = []
     if (!skipAnnotations) {
       try {
+        // the running job is found by its runner, unless the user pointed to another check (job_name, commit)
+        const runningJobCheckRunId =
+          updateCheck && !annotateOnly && !commit && jobName === process.env['GITHUB_JOB']
+            ? await findRunningJobCheckRunId(github.getOctokit(token))
+            : undefined
         for (const testResult of testResults) {
           const checkInfo = await annotateTestResult(
             testResult,
@@ -198,7 +203,8 @@ export async function run(): Promise<void> {
             annotateNotice,
             jobName,
             includePassed,
-            flakySummary
+            flakySummary,
+            runningJobCheckRunId
           )
           if (checkInfo) {
             checkInfos.push(checkInfo)
