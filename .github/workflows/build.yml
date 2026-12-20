@@ -113,6 +113,7 @@ jobs:
           node-version: '24'
 
       - name: Test JUnit test import
+        id: junit
         uses: ./
         with:
           check_name: Example JUnit Test Report
@@ -129,6 +130,7 @@ jobs:
           annotate_only: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Test PyTest test import
+        id: pytest
         uses: ./
         with:
           check_name: Example Pytest Report
@@ -139,6 +141,7 @@ jobs:
           annotate_only: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Test Ungrouped test import
+        id: ungrouped
         uses: ./
         with:
           check_name: Example Ungrouped Test Report
@@ -150,6 +153,7 @@ jobs:
           comment: true
 
       - name: Test JUnit flaky test import
+        id: flaky
         uses: ./
         with:
           check_name: Example JUnit Flaky Report
@@ -162,6 +166,7 @@ jobs:
           annotate_only: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Test Multi test import
+        id: multi
         uses: ./
         with:
           check_name: |-
@@ -181,6 +186,7 @@ jobs:
           annotate_only: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Test Nested JUnit test import
+        id: nested
         uses: ./
         with:
           check_name: Example Nested JUnit Test Report
@@ -192,6 +198,35 @@ jobs:
           skip_annotations: true
           check_title_template: '{{TEST_NAME}}'
           annotate_only: ${{ github.event_name == 'workflow_dispatch' }}
+
+      # The example reports contain failing tests on purpose, so their checks are red.
+      # This step fails the job if any example's counts change, so a change in parsing can't go unnoticed.
+      # Format: total/passed/skipped/failed/retried. Update the expected values in the PR that changes them.
+      - name: Verify example results
+        env:
+          JUNIT: ${{ steps.junit.outputs.total }}/${{ steps.junit.outputs.passed }}/${{ steps.junit.outputs.skipped }}/${{ steps.junit.outputs.failed }}/${{ steps.junit.outputs.retried }}
+          PYTEST: ${{ steps.pytest.outputs.total }}/${{ steps.pytest.outputs.passed }}/${{ steps.pytest.outputs.skipped }}/${{ steps.pytest.outputs.failed }}/${{ steps.pytest.outputs.retried }}
+          UNGROUPED: ${{ steps.ungrouped.outputs.total }}/${{ steps.ungrouped.outputs.passed }}/${{ steps.ungrouped.outputs.skipped }}/${{ steps.ungrouped.outputs.failed }}/${{ steps.ungrouped.outputs.retried }}
+          FLAKY: ${{ steps.flaky.outputs.total }}/${{ steps.flaky.outputs.passed }}/${{ steps.flaky.outputs.skipped }}/${{ steps.flaky.outputs.failed }}/${{ steps.flaky.outputs.retried }}
+          MULTI: ${{ steps.multi.outputs.total }}/${{ steps.multi.outputs.passed }}/${{ steps.multi.outputs.skipped }}/${{ steps.multi.outputs.failed }}/${{ steps.multi.outputs.retried }}
+          NESTED: ${{ steps.nested.outputs.total }}/${{ steps.nested.outputs.passed }}/${{ steps.nested.outputs.skipped }}/${{ steps.nested.outputs.failed }}/${{ steps.nested.outputs.retried }}
+        run: |
+          status=0
+          check() {
+            if [ "$2" = "$3" ]; then
+              echo "✅ $1: $2"
+            else
+              echo "::error title=Example results changed::$1: expected $3 (total/passed/skipped/failed/retried), got $2"
+              status=1
+            fi
+          }
+          check "JUnit Test Report" "$JUNIT" "20/6/1/13/0"
+          check "Pytest Report" "$PYTEST" "4/2/0/2/0"
+          check "Ungrouped Test Report" "$UNGROUPED" "9/7/1/1/0"
+          check "JUnit Flaky Report" "$FLAKY" "7/5/1/1/1"
+          check "Multi JUnit + Pytest Report" "$MULTI" "23/7/1/15/0"
+          check "Nested JUnit Test Report" "$NESTED" "3/3/0/0/0"
+          exit $status
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
