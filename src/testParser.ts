@@ -37,10 +37,28 @@ interface ParseBudget {
   truncated: boolean
 }
 
+const failureCounts = new WeakMap<Annotation[], {length: number; failures: number}>()
+
 // Without `includePassed`, only failures use up the annotations limit: skipped tests listed due to `includeSkipped`
 // and passed tests listed because they were rerun must not push failures out of the check
 function limitCount(annotations: Annotation[], includePassed: boolean): number {
-  return includePassed ? annotations.length : annotations.filter(a => a.status === 'failure').length
+  if (includePassed) return annotations.length
+  // annotations are only ever appended, so each call counts just the ones added since the previous call on this array
+  let counted = failureCounts.get(annotations)
+  if (!counted || counted.length > annotations.length) {
+    counted = {length: 0, failures: 0}
+    failureCounts.set(annotations, counted)
+  }
+  for (let i = counted.length; i < annotations.length; i++) {
+    if (annotations[i].status === 'failure') counted.failures++
+  }
+  counted.length = annotations.length
+  return counted.failures
+}
+
+/** `target.push(...items)` passes every item as an argument, which fails for a few hundred thousand of them. */
+function appendAll<T>(target: T[], items: T[]): void {
+  for (const item of items) target.push(item)
 }
 
 type TestCaseIssue = {
@@ -374,6 +392,50 @@ export async function resolvePath(
 }
 
 /**
+ * Parses the report into the compact structure of xml-js. CDATA sections share the text key, this keeps text and CDATA
+ * of an element in one array in document order, including the whitespace between the sections (otherwise sections
+ * separated by a newline would be glued together).
+ *
+ * The result is the same as `JSON.parse(parser.xml2json(...))`, without serializing the whole report to a string and
+ * back (which needs a lot of memory for large reports). What that round trip implied is kept:
+ * - A malformed report leaves circular `parent` links in the tree, serializing it failed. It still fails the same way.
+ * - xml-js assigns a `__proto__` element to the prototype of its parent, instead of adding a key. The report is
+ *   untrusted, its elements must not change the prototypes of the tree: they are reset, only own keys remain.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseXml(data: string): any {
+  const root = parser.xml2js(data, {compact: true, cdataKey: '_text', captureSpacesBetweenElements: true})
+  // iterative, as a report can be nested deeply. `leaving` marks the second visit of a node, after its children
+  const nodes: object[] = [root]
+  const leaving: boolean[] = [false]
+  const path = new Set<object>()
+  while (nodes.length > 0) {
+    const node = nodes.pop() as object
+    if (leaving.pop()) {
+      path.delete(node)
+      continue
+    }
+    if (path.has(node)) {
+      JSON.stringify(root) // throws the error for the circular structure
+      throw new Error('Converting circular structure to JSON')
+    }
+    if (!Array.isArray(node) && Object.getPrototypeOf(node) !== Object.prototype) {
+      Object.setPrototypeOf(node, Object.prototype)
+    }
+    path.add(node)
+    nodes.push(node)
+    leaving.push(true)
+    for (const child of Object.values(node)) {
+      if (typeof child === 'object' && child !== null) {
+        nodes.push(child)
+        leaving.push(false)
+      }
+    }
+  }
+  return root
+}
+
+/**
  * Copyright 2020 ScaCap
  * https://github.com/ScaCap/action-surefire-report/blob/master/utils.js#L43
  *
@@ -414,9 +476,7 @@ export async function parseFile(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let report: any
   try {
-    // CDATA sections share the text key, this keeps text and CDATA of an element in one array in document order,
-    // including the whitespace between the sections (otherwise sections separated by a newline would be glued together)
-    report = JSON.parse(parser.xml2json(data, {compact: true, cdataKey: '_text', captureSpacesBetweenElements: true}))
+    report = parseXml(data)
   } catch (error) {
     // do not echo (potentially report controlled) parser output beyond a short single line
     const reason = String(error instanceof Error ? error.message : error)
@@ -642,8 +702,8 @@ async function parseSuite(
     retriedCount += parsedTestCases.retriedCount
     flakyCount += parsedTestCases.flakyCount
     time += parsedTestCases.time
-    annotations.push(...parsedTestCases.annotations)
-    globalAnnotations.push(...parsedTestCases.annotations)
+    appendAll(annotations, parsedTestCases.annotations)
+    appendAll(globalAnnotations, parsedTestCases.annotations)
   }
 
   // parse child test suites
