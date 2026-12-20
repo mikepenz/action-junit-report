@@ -29,6 +29,10 @@ export function buildSummaryTables(
     return [[], [], [], () => '']
   }
 
+  // the flaky tests are among the passed ones: "4 passed (2 flaky)"
+  const flakyNote = (testResult: TestResult): string =>
+    flakySummary && testResult.flaky > 0 ? ` (${testResult.flaky} flaky)` : ''
+
   const passedHeader = hasTests ? (hasPassed ? (hasFailed ? 'Passed ☑️' : 'Passed ✅') : 'Passed') : 'Passed ❌️'
   const skippedHeader = hasSkipped ? 'Skipped ⚠️' : 'Skipped'
   const failedHeader = hasFailed ? 'Failed ❌️' : 'Failed'
@@ -88,7 +92,9 @@ export function buildSummaryTables(
     const row = [
       escapeHtml(testResult.checkName),
       includeEmptyInSummary || testResult.totalCount > 0 ? `${testResult.totalCount} ran` : ``,
-      includeEmptyInSummary || testResult.passed > 0 ? `${testResult.passed} ${passedIcon}` : ``,
+      includeEmptyInSummary || testResult.passed > 0
+        ? `${testResult.passed} ${passedIcon}${flakyNote(testResult)}`
+        : ``,
       includeEmptyInSummary || testResult.skipped > 0 ? `${testResult.skipped} ${skippedIcon}` : ``,
       includeEmptyInSummary || testResult.failed > 0 ? `${testResult.failed} ${failedIcon}` : ``
     ]
