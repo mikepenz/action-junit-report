@@ -72,6 +72,33 @@ describe('symlinked report files', () => {
   })
 })
 
+describe('report structure', () => {
+  const write = (xml: string): string => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'report-structure-'))
+    const file = path.join(dir, 'report.xml')
+    fs.writeFileSync(file, xml)
+    return file
+  }
+
+  it('does not let a __proto__ element add children to its parent', async () => {
+    const file = write(
+      '<testsuites><testsuite name="s"><testcase name="t" classname="c"><__proto__><failure message="injected"/></__proto__></testcase></testsuite></testsuites>'
+    )
+    const result = await parseFile(file)
+    expect(result?.totalCount).toBe(1)
+    expect(result?.failedCount).toBe(0)
+    expect(result?.passedCount).toBe(1)
+  })
+
+  it('rejects a report that is not closed as a parse error', async () => {
+    const file = write('<testsuites><testsuite name="s"><testcase name="t"/>')
+    expect(await parseFile(file)).toBeUndefined()
+    await expect(
+      parseFile(file, '', false, false, false, [], undefined, '/', '', [], false, -1, true, true)
+    ).rejects.toThrow(/Failed to parse file .* with error Converting circular structure to JSON/)
+  })
+})
+
 describe('resolvePath hardening', () => {
   it('rejects parent directory and absolute source names', async () => {
     for (const name of ['../../etc/passwd', 'a/../../b', '/etc/passwd', 'a/..']) {
