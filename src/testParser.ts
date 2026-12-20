@@ -74,6 +74,8 @@ export interface Annotation {
   start_column: number
   end_column: number
   retries: number
+  /** Only set (to `true`) on a flaky test: one with a failed and a passed attempt, kept as passed, or with a `<flakyFailure>`/`<flakyError>`. Not set on a test that was only run several times */
+  flaky?: boolean
   annotation_level: 'failure' | 'notice' | 'warning'
   status: 'success' | 'failure' | 'skipped'
   title: string
@@ -762,7 +764,9 @@ async function createTestCaseAnnotation(
     title: escapeEmoji(title),
     message: escapeEmoji(message),
     raw_details: escapeEmoji(stackTrace),
-    time: testTime
+    time: testTime,
+    // only set on a flaky test, so the annotations of the other tests are unchanged
+    ...(testcase.flaky === true ? {flaky: true} : {})
   }
 }
 
