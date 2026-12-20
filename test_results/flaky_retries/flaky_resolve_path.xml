@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="CalcUtilsTest" tests="2" failures="1" errors="0" skipped="0" time="0.1">
+    <!-- Flaky test without a file attribute: the source file is found from the class name -->
+    <testcase classname="CalcUtilsTest" name="flaky" time="0.1">
+        <failure message="first attempt failed">at CalcUtilsTest.flaky(CalcUtilsTest.kt:5)</failure>
+    </testcase>
+    <testcase classname="CalcUtilsTest" name="flaky" time="0.1" />
+</testsuite>

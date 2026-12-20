@@ -2748,6 +2748,14 @@ describe('flaky failure reporting (annotate_flaky)', () => {
     expect(failures.map(a => a.title).sort()).toEqual(['T.fail_then_skip', 'T.skip_then_fail'])
   })
 
+  it('resolves the source file of the warning like the one of a failure', async () => {
+    const result = await parse('flaky_resolve_path.xml', true)
+    expect(result!.globalAnnotations).toHaveLength(1)
+    const [annotation] = result!.globalAnnotations
+    expect(annotation.annotation_level).toBe('warning')
+    expect(annotation.path).toBe('test_results/tests/utils/src/test/java/action/surefire/report/calc/CalcUtilsTest.kt')
+  })
+
   it('does not call a test that passed every attempt flaky', async () => {
     const result = await parse('duplicate_passes.xml', true)
     expect(result!.globalAnnotations).toHaveLength(0)

@@ -706,7 +706,8 @@ async function createTestCaseAnnotation(
   // Resolve the full path
   const githubWorkspacePath = process.env['GITHUB_WORKSPACE']
   let resolvedPath: string = transformedFileName
-  if (failed || (annotateNotice && success)) {
+  // a flaky test is reported as a warning, which needs the file of its source like a failure
+  if (failed || annotationLevel === 'warning' || (annotateNotice && success)) {
     if (fs.existsSync(transformedFileName)) {
       resolvedPath = transformedFileName
     } else if (githubWorkspacePath && fs.existsSync(`${githubWorkspacePath}${transformedFileName}`)) {

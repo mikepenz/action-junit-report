@@ -180,7 +180,7 @@ inputs:
     required: false
     default: 'true'
   annotate_flaky:
-    description: 'Report a flaky test (one that failed and then passed on a retry) as a warning annotation with the failure of its last failed attempt, and list it in the flaky summary. The test still counts as passed. Works with check_retries and with the reruns of Maven Surefire.'
+    description: 'Report a flaky test (one that failed and then passed on a retry) as a warning annotation with the failure of its last failed attempt. The test still counts as passed. It is listed in the flaky summary when flaky_summary is enabled. Works with check_retries and with the reruns of Maven Surefire.'
     required: false
     default: 'false'
   resolve_ignore_classname:
