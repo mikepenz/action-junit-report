@@ -28,7 +28,8 @@ node benchmarks/profile-summary.mjs benchmarks/profiles/<case>   # top self-time
 | `--scenarios` | see `scenarios.mjs` (default: all) |
 | `--profiles` | input profiles: `default`, `all-in`, `limited` (default: all, `limited` only runs where it applies) |
 | `--runs`, `--warmup` | measured runs (default 5, 3 from 100k) and warmup runs (default 1) |
-| `--entry <file>` | benchmark another bundle (it needs `dist/package.json` next to it, as it is an ES module bundle) |
+| `--entry <file>` | benchmark another bundle (it needs `package.json` and `sourcemap-register.cjs` of `dist/` next to it) |
+| `--versus <file>` | run another bundle alternately with `--entry` for every case (same noise for both), compare time, CPU, RSS and require identical outputs. Use it on a busy machine |
 | `--label <name>` | results go to `benchmarks/results/<name>.json` |
 | `--baseline <file>` | a results file to show deltas against |
 | `--compare <file>` | a digests file, any mismatch (or unstable output) exits with 1 |
@@ -42,7 +43,7 @@ Fixtures are generated on first use into `benchmarks/.fixtures/` (deterministic,
 ## A/B against another build
 
 ```sh
-mkdir -p "$TMPDIR/main-dist" && cp dist/package.json "$TMPDIR/main-dist/"   # the bundle is an ES module
+mkdir -p "$TMPDIR/main-dist" && cp dist/package.json dist/sourcemap-register.cjs "$TMPDIR/main-dist/"
 git show origin/main:dist/index.js > "$TMPDIR/main-dist/index.js"
 npm run bench -- --entry "$TMPDIR/main-dist/index.js" --label main
 npm run bench -- --label branch --baseline benchmarks/results/main.json --compare benchmarks/digests.json

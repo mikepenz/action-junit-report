@@ -29,7 +29,8 @@ function parseArgs(argv) {
     updateDigests: false,
     profile: false,
     summaryFile: undefined,
-    keepOutput: undefined
+    keepOutput: undefined,
+    versus: undefined
   }
   const list = v => v.split(',').filter(Boolean)
   for (let i = 0; i < argv.length; i++) {
@@ -47,6 +48,7 @@ function parseArgs(argv) {
     else if (a === '--update-digests') opts.updateDigests = true
     else if (a === '--profile') opts.profile = true
     else if (a === '--summary-file') opts.summaryFile = path.resolve(next())
+    else if (a === '--versus') opts.versus = path.resolve(next())
     else if (a === '--keep-output') opts.keepOutput = path.resolve(next())
     else if (a === '--help' || a === '-h') {
       console.log(fs.readFileSync(path.join(here, 'README.md'), 'utf8'))
@@ -264,10 +266,17 @@ async function main() {
           ...fixture.inputs
         }
         const samples = []
+        const versusSamples = []
         for (let i = 0; i < warmup + runs; i++) {
+          // with --versus both bundles run alternately, so they see the same noise of a busy machine
           const sample = await runOnce(opts, fixture, inputs, key.replace(/\//g, '-'))
           if (i >= warmup) samples.push(sample)
           console.error(`  ${key} #${i + 1}${i < warmup ? ' (warmup)' : ''}: ${fmtS(sample.wallMs)} ${fmtMb(sample.maxRssMb)} exit=${sample.exit}`)
+          if (opts.versus) {
+            const other = await runOnce({...opts, entry: opts.versus, keepOutput: undefined}, fixture, inputs, key.replace(/\//g, '-'))
+            if (i >= warmup) versusSamples.push(other)
+            console.error(`  ${key} #${i + 1} versus: ${fmtS(other.wallMs)} ${fmtMb(other.maxRssMb)} exit=${other.exit}`)
+          }
         }
         const digests = new Set(samples.map(s => s.digest))
         const entry = {
@@ -287,7 +296,20 @@ async function main() {
           unstableParts: Object.keys(samples[0].parts).filter(k => new Set(samples.map(s => s.parts[k])).size > 1),
           parts: samples[0].parts,
           sizes: samples[0].sizes,
-          ...(samples[0].stderrHead ? {stderrHead: samples[0].stderrHead} : {})
+          ...(samples[0].stderrHead ? {stderrHead: samples[0].stderrHead} : {}),
+          ...(opts.versus
+            ? {
+                versus: {
+                  wallMs: median(versusSamples.map(s => s.wallMs)),
+                  wallMinMs: Math.min(...versusSamples.map(s => s.wallMs)),
+                  maxRssMb: median(versusSamples.map(s => s.maxRssMb)),
+                  cpuMs: median(versusSamples.map(s => s.cpuMs)),
+                  exit: versusSamples[0].exit,
+                  digest: versusSamples[0].digest,
+                  sameOutput: new Set(versusSamples.map(s => s.digest)).size === 1 && versusSamples[0].digest === samples[0].digest
+                }
+              }
+            : {})
         }
         results.push(entry)
       }
@@ -301,6 +323,10 @@ async function main() {
     if (!r.deterministic) {
       failed = true
       notes.push(`❌ ${r.key}: outputs differ between runs (non-deterministic: ${r.unstableParts.join(', ')}), the digest can't gate behavior`)
+    }
+    if (r.versus && !r.versus.sameOutput) {
+      failed = true
+      notes.push(`❌ ${r.key}: output differs from the --versus bundle`)
     }
     const known = reference?.knownCrashes?.includes(r.key)
     if (r.exit !== 0) {
@@ -322,16 +348,17 @@ async function main() {
 
   // ------------------------------------------------------------ report
   const base = new Map((baseline?.results ?? []).map(r => [r.key, r]))
-  const header = baseline
-    ? '| scenario | size | inputs | wall (median, min–max) | Δ wall | peak RSS | Δ RSS | CPU | digest |'
+  const compared = Boolean(baseline || opts.versus)
+  const header = compared
+    ? '| scenario | size | inputs | wall (median, min–max) | Δ wall | CPU | Δ CPU | peak RSS | Δ RSS | digest |'
     : '| scenario | size | inputs | wall (median, min–max) | peak RSS | CPU | digest |'
-  const sep = baseline ? '|---|---|---|---|---|---|---|---|---|' : '|---|---|---|---|---|---|---|'
+  const sep = compared ? '|---|---|---|---|---|---|---|---|---|---|' : '|---|---|---|---|---|---|---|'
   const rows = results.map(r => {
-    const b = base.get(r.key)
+    const b = r.versus ?? base.get(r.key)
     const wall = `${fmtS(r.wallMs)} (${fmtS(r.wallMinMs)}–${fmtS(r.wallMaxMs)})`
-    const status = `${r.digest.slice(0, 8)}${r.deterministic ? '' : ' ⚠️ unstable'}${r.exit !== 0 ? ` exit ${r.exit}` : ''}`
-    if (baseline) {
-      return `| ${r.scenario} | ${r.size} | ${r.profile} | ${wall} | ${delta(r.wallMs, b?.wallMs).trim() || '–'} | ${fmtMb(r.maxRssMb)} | ${delta(r.maxRssMb, b?.maxRssMb).trim() || '–'} | ${fmtS(r.cpuMs)} | ${status} |`
+    const status = `${r.digest.slice(0, 8)}${r.deterministic ? '' : ' ⚠️ unstable'}${r.exit !== 0 ? ` exit ${r.exit}` : ''}${r.versus ? (r.versus.sameOutput ? ' = old' : ' ≠ old') : ''}`
+    if (compared) {
+      return `| ${r.scenario} | ${r.size} | ${r.profile} | ${wall} | ${delta(r.wallMs, b?.wallMs).trim() || '–'} | ${fmtS(r.cpuMs)} | ${delta(r.cpuMs, b?.cpuMs).trim() || '–'} | ${fmtMb(r.maxRssMb)} | ${delta(r.maxRssMb, b?.maxRssMb).trim() || '–'} | ${status} |`
     }
     return `| ${r.scenario} | ${r.size} | ${r.profile} | ${wall} | ${fmtMb(r.maxRssMb)} | ${fmtS(r.cpuMs)} | ${status} |`
   })
