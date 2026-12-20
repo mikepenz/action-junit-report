@@ -10,7 +10,10 @@ import {
   ungroupTestResult
 } from '../src/testParser.js'
 import {buildSummaryTables} from '../src/table.js'
-import {describe, expect, it} from 'vitest'
+import {afterAll, describe, expect, it} from 'vitest'
+import * as fs from 'fs'
+import * as os from 'os'
+import * as pathHelper from 'path'
 import {TestResult} from '../src/testParser.js'
 
 /**
@@ -235,6 +238,60 @@ describe('resolvePath', () => {
   it('should keep the class name of a nested class without a matching file', async () => {
     const path = await resolvePath('', 'MissingTest$Inner', ['/build/', '/__pycache__/'])
     expect(path).toBe('MissingTest$Inner')
+  })
+})
+
+// After a few lookups the workspace is listed once, and the following names are looked up in that listing.
+// The listing is not refreshed, so every test works on a workspace of its own.
+describe('resolvePath of many source files', () => {
+  const workspaces: string[] = []
+  const createWorkspace = (files: string[]): string => {
+    const workspace = fs.mkdtempSync(pathHelper.join(os.tmpdir(), 'resolve-path-')) + '/'
+    workspaces.push(workspace)
+    for (const file of files) {
+      fs.mkdirSync(pathHelper.dirname(pathHelper.join(workspace, file)), {recursive: true})
+      fs.writeFileSync(pathHelper.join(workspace, file), '')
+    }
+    return workspace
+  }
+  afterAll(() => workspaces.forEach(workspace => fs.rmSync(workspace, {recursive: true, force: true})))
+
+  it('resolves every name as the lookup of a single name does', async () => {
+    const names = Array.from({length: 12}, (_, i) => `ManyClass${i}`)
+    const workspace = createWorkspace([
+      ...names.flatMap((name, i) => [
+        `src/module${i % 3}/pkg/${name}.java`,
+        `build/module${i % 3}/${name}.java` // an excluded copy
+      ]),
+      '.hidden/ManyHidden.java' // `**` does not enter hidden directories
+    ])
+
+    // ManyClass1 is not ManyClass10 or ManyClass11
+    for (const [i, name] of names.entries()) {
+      expect(await resolvePath(workspace, name, ['/build/'])).toBe(`src/module${i % 3}/pkg/${name}.java`)
+    }
+    expect(await resolvePath(workspace, 'ManyHidden', ['/build/'])).toBe('ManyHidden')
+    expect(await resolvePath(workspace, 'ManyMissing', ['/build/'])).toBe('ManyMissing')
+  })
+
+  it('matches names containing dots by their prefix', async () => {
+    const workspace = createWorkspace([
+      ...['ManyDotA', 'ManyDotB', 'ManyDotC', 'ManyDotD'].map(name => `dots/${name}.kt`),
+      'dots/ManyDotted.Inner.kt'
+    ])
+    for (const name of ['ManyDotA', 'ManyDotB', 'ManyDotC']) await resolvePath(workspace, name, []) // by glob
+    expect(await resolvePath(workspace, 'ManyDotted.Inner', [])).toBe('dots/ManyDotted.Inner.kt')
+    expect(await resolvePath(workspace, 'ManyDotted', [])).toBe('dots/ManyDotted.Inner.kt')
+    expect(await resolvePath(workspace, 'ManyDotD', [])).toBe('dots/ManyDotD.kt')
+  })
+
+  it('keeps looking up names with a path separator by glob', async () => {
+    const workspace = createWorkspace([
+      'deep/er/ManyPathed.java',
+      ...['A', 'B', 'C', 'D', 'E'].map(n => `x/ManySep${n}.java`)
+    ])
+    for (const name of ['A', 'B', 'C', 'D', 'E']) await resolvePath(workspace, `ManySep${name}`, [])
+    expect(await resolvePath(workspace, 'er/ManyPathed', [])).toBe('deep/er/ManyPathed.java')
   })
 })
 
