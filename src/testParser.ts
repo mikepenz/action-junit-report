@@ -74,7 +74,7 @@ export interface Annotation {
   start_column: number
   end_column: number
   retries: number
-  /** The test failed and then passed on a retry, or has a `<flakyFailure>`: it passed (not one that was only run several times) */
+  /** Only set (to `true`) on a flaky test: one with a failed and a passed attempt, kept as passed, or with a `<flakyFailure>`/`<flakyError>`. Not set on a test that was only run several times */
   flaky?: boolean
   annotation_level: 'failure' | 'notice' | 'warning'
   status: 'success' | 'failure' | 'skipped'
