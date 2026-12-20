@@ -45,6 +45,29 @@ describe('resolveFileAndLine', () => {
     expect(line).toBe(12)
   })
 
+  it('should not take a later `:<digits>` as the line when the output starts with the class name', async () => {
+    expect((await resolveFileAndLine(null, null, 'MyTests', 'MyTests.testRetry failed at 10:15:30')).line).toBe(1)
+    expect((await resolveFileAndLine(null, null, 'MyTests', 'MyTests.testRetry timed out after 0:00')).line).toBe(1)
+  })
+
+  it('should still match a later location when the output starts with the class name', async () => {
+    const {line} = await resolveFileAndLine(null, null, 'MyTests', 'MyTests.testRetry failed in Tests/MyTests.swift:7')
+    expect(line).toBe(7)
+  })
+
+  it('should terminate when the name contains a space', async () => {
+    const {line} = await resolveFileAndLine(null, null, 'My Tests', 'My Tests failed at 10:15')
+    expect(line).toBe(1)
+  })
+
+  it('should stay linear when the output starts with many occurrences of the name', async () => {
+    const output = 'AB'.repeat(100_000) + ':'.repeat(100_000)
+    const start = Date.now()
+    const {line} = await resolveFileAndLine(null, null, 'AB', output)
+    expect(line).toBe(1)
+    expect(Date.now() - start).toBeLessThan(1000)
+  })
+
   it('should use a path classname as file name instead of its last dotted segment', async () => {
     const {fileName} = await resolveFileAndLine(
       null,
