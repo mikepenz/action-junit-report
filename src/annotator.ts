@@ -60,7 +60,9 @@ export async function findRunningJobCheckRunId(octokit: GitHub): Promise<number 
       `Found ${matches.length} in progress jobs on runner '${runnerName}' in run ${runId}, expected exactly one`
     )
   } catch (error) {
-    core.debug(`Failed to look up the running job (${error}), falling back to the job name`)
+    core.info(
+      `ℹ️ Could not look up the running job (${error}), using 'job_name' instead. Grant 'actions: read' to find the job without 'job_name'.`
+    )
   }
   return undefined
 }
@@ -157,7 +159,7 @@ export async function annotateTestResult(
         const checkRun = checks.data.check_runs[0]
         if (!checkRun) {
           core.warning(
-            `⚠️ No in progress check named '${jobName}' found for ${headSha}, skipped updating it with ${testResult.checkName}. Make sure 'job_name' matches the check name of the running job, including a custom job 'name' or matrix values.`
+            `⚠️ No in progress check named '${jobName}' found for ${headSha}, skipped updating it with ${testResult.checkName}. Make sure 'job_name' matches the check name of the running job, including a custom job 'name' or matrix values, or grant 'actions: read' to find the running job without it.`
           )
           return undefined
         }

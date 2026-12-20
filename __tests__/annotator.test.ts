@@ -23,14 +23,16 @@ const mockContextData = vi.hoisted(() => ({
 // Mock the octokit returned by github.getOctokit
 const mockGetOctokit = vi.hoisted(() => vi.fn())
 
-// Mock core.warning function
+// Mock core.warning and core.info functions
 const mockWarning = vi.hoisted(() => vi.fn())
+const mockInfo = vi.hoisted(() => vi.fn())
 
 vi.mock('@actions/core', async () => {
   const actual = await vi.importActual('@actions/core')
   return {
     ...actual,
-    warning: mockWarning
+    warning: mockWarning,
+    info: mockInfo
   }
 })
 
@@ -671,6 +673,7 @@ describe('findRunningJobCheckRunId', () => {
     mockOctokit.paginate.mockRejectedValue(new Error('Resource not accessible by integration'))
 
     expect(await findRunningJobCheckRunId(mockOctokit)).toBeUndefined()
+    expect(mockInfo).toHaveBeenCalledWith(expect.stringContaining("Grant 'actions: read'"))
   })
 })
 
