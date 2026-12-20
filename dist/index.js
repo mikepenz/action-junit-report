@@ -65141,6 +65141,60 @@ function escapeGlob(name) {
     return name.replace(/[\\*?[\]{}()!+@|]/g, '\\$&');
 }
 /**
+ * Looking up a source file walks the whole workspace (`**\/<name>.*`), once per distinct file name. A report with many
+ * failing classes would walk it thousands of times. After a few of these lookups the workspace is listed once instead,
+ * and the remaining names are looked up in an index of that listing.
+ */
+const GLOB_LOOKUPS_BEFORE_INDEX = 3;
+const workspaceLookups = new Map();
+const workspaceIndexes = new Map();
+/**
+ * Only plain names are looked up in the index. Anything glob treats specially (path separators, hidden entries,
+ * Windows paths) keeps using its own glob, so the matches stay the ones glob finds.
+ */
+function isIndexableName(name) {
+    return process.platform !== 'win32' && !name.startsWith('.') && !/[/\\]/.test(name);
+}
+/** Lists the workspace like `**\/<name>.*` does (same options), and indexes it by the part of the names before a `.` */
+async function buildWorkspaceIndex(workspacePath, followSymlink) {
+    const listing = new Glob(`${workspacePath}**/*`, { follow: followSymlink });
+    const nocase = listing.nocase;
+    const entries = new Map();
+    for await (const result of listing.iterate()) {
+        const base = external_path_namespaceObject.basename(result);
+        // a match of `<name>.*` is any entry of which the name starts with `<name>.`, `<name>` may contain dots itself
+        for (let dot = base.indexOf('.', 1); dot >= 0; dot = base.indexOf('.', dot + 1)) {
+            const key = nocase ? base.slice(0, dot).toLowerCase() : base.slice(0, dot);
+            const matches = entries.get(key);
+            if (matches)
+                matches.push(result);
+            else
+                entries.set(key, [result]);
+        }
+    }
+    return { nocase, entries };
+}
+/** The entries of the workspace named `<sourceName>.*`. */
+async function findSourceCandidates(workspacePath, sourceName, followSymlink) {
+    if (isIndexableName(sourceName)) {
+        const workspaceKey = `${followSymlink}\0${workspacePath}`;
+        let index = workspaceIndexes.get(workspaceKey);
+        if (!index) {
+            const lookups = (workspaceLookups.get(workspaceKey) ?? 0) + 1;
+            workspaceLookups.set(workspaceKey, lookups);
+            if (lookups > GLOB_LOOKUPS_BEFORE_INDEX) {
+                index = buildWorkspaceIndex(workspacePath, followSymlink);
+                workspaceIndexes.set(workspaceKey, index);
+            }
+        }
+        if (index) {
+            const { nocase, entries } = await index;
+            return entries.get(nocase ? sourceName.toLowerCase() : sourceName) ?? [];
+        }
+    }
+    return glob(`${workspacePath}**/${escapeGlob(sourceName)}.*`, { follow: followSymlink });
+}
+/**
  * Resolves the path of a given file, optionally following symbolic links.
  *
  * @param {string} workspace - The optional workspace directory.
@@ -65170,10 +65224,7 @@ async function resolvePath(workspace, transformedFileName, excludeSources, follo
         resolvePathCache[fileName] = normalizedFilename;
         return normalizedFilename;
     }
-    const globPattern = `${workspacePath}**/${escapeGlob(sourceName)}.*`;
-    const results = await glob(globPattern, {
-        follow: followSymlink
-    });
+    const results = await findSourceCandidates(workspacePath, sourceName, followSymlink);
     const searchRoot = external_path_namespaceObject.resolve(workspacePath || '.');
     for (const result of results) {
         const absolutePath = external_path_namespaceObject.resolve(result);
