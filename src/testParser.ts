@@ -99,8 +99,11 @@ function lastClassSegment(className: string): string {
 
 /**
  * Finds all (non overlapping) occurrences of ` <non-space>*<name><anything>:<digits>` per line of the given output.
- * Equivalent to a regular expression of the form ` [^ ]*name.*?:\d+`, but implemented with index based
+ * Similar to a regular expression of the form ` [^ ]*name.*?:\d+`, but implemented with index based
  * scanning to guarantee linear runtime for report controlled input (no polynomial backtracking).
+ * The output may also start with the location itself (e.g. `/path/to/File.swift:42`), without a leading space.
+ * Then the `:<digits>` has to be part of that first token (`^[^ ]*name[^ ]*?:\d+`), so text such as
+ * `MyTest.test failed at 10:15:30` is not taken as a location.
  */
 function findFileLineMatches(output: string, name: string): string[] {
   const matches: string[] = []
@@ -117,9 +120,10 @@ function findFileLineMatches(output: string, name: string): string[] {
       lastSpace = nextSpace
       nextSpace = output.indexOf(' ', nextSpace + 1)
     }
-    const start = lastSpace
-    if (start < 0 || start < lastEnd) {
-      // no leading space for this occurrence, or it overlaps the previous match
+    // without a space before the name, the match starts at the beginning of the output
+    const start = Math.max(lastSpace, 0)
+    if (start < lastEnd) {
+      // overlaps the previous match
       from = idx + 1
       continue
     }
@@ -127,9 +131,12 @@ function findFileLineMatches(output: string, name: string): string[] {
     const nameEnd = idx + name.length
     let lineEnd = output.indexOf('\n', nameEnd)
     if (lineEnd < 0) lineEnd = output.length
+    // at the start of the output, the location has to be the first token, so it ends at the next space
+    const atStart = lastSpace < 0
+    const searchEnd = atStart && nextSpace >= 0 ? Math.min(lineEnd, nextSpace) : lineEnd
     let end = -1
     let colon = output.indexOf(':', nameEnd)
-    while (colon >= 0 && colon < lineEnd) {
+    while (colon >= 0 && colon < searchEnd) {
       let digitEnd = colon + 1
       while (digitEnd < output.length && output.charCodeAt(digitEnd) >= 48 && output.charCodeAt(digitEnd) <= 57)
         digitEnd++
@@ -140,7 +147,9 @@ function findFileLineMatches(output: string, name: string): string[] {
       colon = output.indexOf(':', colon + 1)
     }
     if (end < 0) {
-      from = lineEnd + 1 // nothing on the rest of this line can match
+      // at the start, occurrences before `searchEnd` only search a part of the same range, so continue after it
+      // (an occurrence after the space can still match), otherwise nothing on the rest of this line can match
+      from = atStart ? Math.max(searchEnd, idx + 1) : lineEnd + 1
       continue
     }
     matches.push(output.slice(start, end))
