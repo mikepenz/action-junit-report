@@ -57097,6 +57097,38 @@ function limitAnnotation(annotation) {
     };
 }
 /**
+ * Finds the check run of the job this step is running in: in GitHub Actions the id of a job is the id of its check run.
+ * The in progress job of the current run attempt on this runner is the current job, which does not depend on the job's
+ * display name (custom `name`, matrix values, reusable workflows). Returns undefined when it can't be determined, e.g.
+ * without the `actions: read` permission.
+ */
+async function findRunningJobCheckRunId(octokit) {
+    const runId = Number(process.env['GITHUB_RUN_ID']);
+    const attempt = Number(process.env['GITHUB_RUN_ATTEMPT'] || 1);
+    const runnerName = process.env['RUNNER_NAME'];
+    if (!runId || !runnerName) {
+        return undefined;
+    }
+    try {
+        const jobs = await octokit.paginate(octokit.rest.actions.listJobsForWorkflowRunAttempt, {
+            ...github_context.repo,
+            run_id: runId,
+            attempt_number: attempt,
+            per_page: 100
+        });
+        // a runner executes a single job at a time
+        const matches = jobs.filter(job => job.status === 'in_progress' && job.runner_name === runnerName);
+        if (matches.length === 1) {
+            return matches[0].id;
+        }
+        core_debug(`Found ${matches.length} in progress jobs on runner '${runnerName}' in run ${runId}, expected exactly one`);
+    }
+    catch (error) {
+        core_debug(`Failed to look up the running job (${error}), falling back to the job name`);
+    }
+    return undefined;
+}
+/**
  * The one-line summary of a check, e.g. "10 tests run, 8 passed, 1 skipped, 1 failed, 1 flaky, 2 retried."
  * Flaky tests and retries are only mentioned when asked for (flaky_summary) and there are some (they need check_retries).
  * Without any test it is 'No test results found!' (the skipped tests are part of the total).
@@ -57114,7 +57146,7 @@ function buildTitle(testResult, flakySummary = false) {
     }
     return `${title}.`;
 }
-async function annotateTestResult(testResult, token, headSha, checkAnnotations, annotateOnly, updateCheck, annotateNotice, jobName, includePassed = true, flakySummary = false) {
+async function annotateTestResult(testResult, token, headSha, checkAnnotations, annotateOnly, updateCheck, annotateNotice, jobName, includePassed = true, flakySummary = false, runningJobCheckRunId) {
     // skipped tests are only listed in the detailed summary (include_skipped) unless passed tests are included
     const annotations = testResult.globalAnnotations.filter(annotation => (annotateNotice || annotation.annotation_level !== 'notice') && (includePassed || annotation.status !== 'skipped'));
     const title = buildTitle(testResult, flakySummary);
@@ -57150,20 +57182,24 @@ async function annotateTestResult(testResult, token, headSha, checkAnnotations, 
     else {
         // check status is being created, annotations are included in this (if not diasbled by "checkAnnotations")
         if (updateCheck) {
-            const checks = await octokit.rest.checks.listForRef({
-                ...github_context.repo,
-                ref: headSha,
-                check_name: jobName,
-                status: 'in_progress',
-                filter: 'latest'
-            });
-            core_debug(JSON.stringify(checks, null, 2));
-            const checkRun = checks.data.check_runs[0];
-            if (!checkRun) {
-                warning(`⚠️ No in progress check named '${jobName}' found for ${headSha}, skipped updating it with ${testResult.checkName}. Make sure 'job_name' matches the check name of the running job, including a custom job 'name' or matrix values.`);
-                return undefined;
+            // the running job's check (see findRunningJobCheckRunId) is independent of the job's name, which is only the fallback
+            let check_run_id = runningJobCheckRunId;
+            if (check_run_id === undefined) {
+                const checks = await octokit.rest.checks.listForRef({
+                    ...github_context.repo,
+                    ref: headSha,
+                    check_name: jobName,
+                    status: 'in_progress',
+                    filter: 'latest'
+                });
+                core_debug(JSON.stringify(checks, null, 2));
+                const checkRun = checks.data.check_runs[0];
+                if (!checkRun) {
+                    warning(`⚠️ No in progress check named '${jobName}' found for ${headSha}, skipped updating it with ${testResult.checkName}. Make sure 'job_name' matches the check name of the running job, including a custom job 'name' or matrix values.`);
+                    return undefined;
+                }
+                check_run_id = checkRun.id;
             }
-            const check_run_id = checkRun.id;
             const checkUrl = `${github_context.serverUrl}/${github_context.repo.owner}/${github_context.repo.repo}/runs/${check_run_id}`;
             if (checkAnnotations) {
                 info(`ℹ️ - ${testResult.checkName} - Updating checks (Annotations: ${annotations.length})`);
@@ -66326,8 +66362,12 @@ async function run() {
         const checkInfos = [];
         if (!skipAnnotations) {
             try {
+                // the running job is found by its runner, unless the user pointed to another check (job_name, commit)
+                const runningJobCheckRunId = updateCheck && !annotateOnly && !commit && jobName === process.env['GITHUB_JOB']
+                    ? await findRunningJobCheckRunId(getOctokit(token))
+                    : undefined;
                 for (const testResult of testResults) {
-                    const checkInfo = await annotateTestResult(testResult, token, headSha, checkAnnotations, annotateOnly, updateCheck, annotateNotice, jobName, includePassed, flakySummary);
+                    const checkInfo = await annotateTestResult(testResult, token, headSha, checkAnnotations, annotateOnly, updateCheck, annotateNotice, jobName, includePassed, flakySummary, runningJobCheckRunId);
                     if (checkInfo) {
                         checkInfos.push(checkInfo);
                     }
