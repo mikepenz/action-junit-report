@@ -164,8 +164,13 @@ export function buildSummaryTables(
             )
           }
         }
-        if (excludeFailed && detailsTable.length === headingIndex + 1) {
+        // no rows under the heading: failed tests were excluded, or the only annotations are passed tests
+        // that were rerun (listed in the flaky table, not here without `includePassed`)
+        if (detailsTable.length === headingIndex + 1) {
           detailsTable.pop()
+          if (!excludeFailed && verboseSummary) {
+            detailsTable.push([{data: `No test annotations available`, colspan}])
+          }
         }
       }
 
