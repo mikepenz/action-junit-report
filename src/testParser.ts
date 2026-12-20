@@ -31,15 +31,16 @@ interface TestCasesResult {
   annotations: Annotation[]
 }
 
-// skipped tests listed only due to `includeSkipped` (without `includePassed`) don't use up the annotations limit
 /** Remaining test cases to parse (-1 = unlimited), shared across all files of one parseTestReports call. */
 interface ParseBudget {
   remaining: number
   truncated: boolean
 }
 
+// Without `includePassed`, only failures use up the annotations limit: skipped tests listed due to `includeSkipped`
+// and passed tests listed because they were rerun must not push failures out of the check
 function limitCount(annotations: Annotation[], includePassed: boolean): number {
-  return includePassed ? annotations.length : annotations.filter(a => a.status !== 'skipped').length
+  return includePassed ? annotations.length : annotations.filter(a => a.status === 'failure').length
 }
 
 type TestCaseIssue = {

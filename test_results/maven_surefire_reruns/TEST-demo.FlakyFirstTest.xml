@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="demo.FlakyFirstTest" time="0.010" tests="3" errors="0" skipped="0" failures="1">
+  <testcase name="flakyA" classname="demo.FlakyFirstTest" time="0.002">
+    <flakyFailure message="failed on the first run" type="org.opentest4j.AssertionFailedError">
+      <stackTrace><![CDATA[org.opentest4j.AssertionFailedError: failed on the first run]]></stackTrace>
+    </flakyFailure>
+  </testcase>
+  <testcase name="flakyB" classname="demo.FlakyFirstTest" time="0.002">
+    <flakyError message="errored on the first run" type="java.lang.IllegalStateException">
+      <stackTrace><![CDATA[java.lang.IllegalStateException: errored on the first run]]></stackTrace>
+    </flakyError>
+  </testcase>
+  <testcase name="alwaysFails" classname="demo.FlakyFirstTest" time="0.003">
+    <failure message="fails on every run" type="org.opentest4j.AssertionFailedError"><![CDATA[org.opentest4j.AssertionFailedError: fails on every run]]></failure>
+    <rerunFailure message="fails on every run" type="org.opentest4j.AssertionFailedError">
+      <stackTrace><![CDATA[org.opentest4j.AssertionFailedError: fails on every run]]></stackTrace>
+    </rerunFailure>
+  </testcase>
+</testsuite>
