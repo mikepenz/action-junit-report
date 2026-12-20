@@ -30,6 +30,41 @@ function limitAnnotation(annotation: Annotation): Annotation {
   }
 }
 
+/**
+ * Finds the check run of the job this step is running in: in GitHub Actions the id of a job is the id of its check run.
+ * The in progress job of the current run attempt on this runner is the current job, which does not depend on the job's
+ * display name (custom `name`, matrix values, reusable workflows). Returns undefined when it can't be determined, e.g.
+ * without the `actions: read` permission.
+ */
+export async function findRunningJobCheckRunId(octokit: GitHub): Promise<number | undefined> {
+  const runId = Number(process.env['GITHUB_RUN_ID'])
+  const attempt = Number(process.env['GITHUB_RUN_ATTEMPT'] || 1)
+  const runnerName = process.env['RUNNER_NAME']
+  if (!runId || !runnerName) {
+    return undefined
+  }
+
+  try {
+    const jobs = await octokit.paginate(octokit.rest.actions.listJobsForWorkflowRunAttempt, {
+      ...github.context.repo,
+      run_id: runId,
+      attempt_number: attempt,
+      per_page: 100
+    })
+    // a runner executes a single job at a time
+    const matches = jobs.filter(job => job.status === 'in_progress' && job.runner_name === runnerName)
+    if (matches.length === 1) {
+      return matches[0].id
+    }
+    core.debug(
+      `Found ${matches.length} in progress jobs on runner '${runnerName}' in run ${runId}, expected exactly one`
+    )
+  } catch (error) {
+    core.debug(`Failed to look up the running job (${error}), falling back to the job name`)
+  }
+  return undefined
+}
+
 export interface CheckInfo {
   name: string
   url: string
@@ -64,7 +99,8 @@ export async function annotateTestResult(
   annotateNotice: boolean,
   jobName: string,
   includePassed = true,
-  flakySummary = false
+  flakySummary = false,
+  runningJobCheckRunId?: number
 ): Promise<CheckInfo | undefined> {
   // skipped tests are only listed in the detailed summary (include_skipped) unless passed tests are included
   const annotations = testResult.globalAnnotations.filter(
@@ -105,25 +141,28 @@ export async function annotateTestResult(
   } else {
     // check status is being created, annotations are included in this (if not diasbled by "checkAnnotations")
     if (updateCheck) {
-      const checks = await octokit.rest.checks.listForRef({
-        ...github.context.repo,
-        ref: headSha,
-        check_name: jobName,
-        status: 'in_progress',
-        filter: 'latest'
-      })
+      // the running job's check (see findRunningJobCheckRunId) is independent of the job's name, which is only the fallback
+      let check_run_id = runningJobCheckRunId
+      if (check_run_id === undefined) {
+        const checks = await octokit.rest.checks.listForRef({
+          ...github.context.repo,
+          ref: headSha,
+          check_name: jobName,
+          status: 'in_progress',
+          filter: 'latest'
+        })
 
-      core.debug(JSON.stringify(checks, null, 2))
+        core.debug(JSON.stringify(checks, null, 2))
 
-      const checkRun = checks.data.check_runs[0]
-      if (!checkRun) {
-        core.warning(
-          `⚠️ No in progress check named '${jobName}' found for ${headSha}, skipped updating it with ${testResult.checkName}. Make sure 'job_name' matches the check name of the running job, including a custom job 'name' or matrix values.`
-        )
-        return undefined
+        const checkRun = checks.data.check_runs[0]
+        if (!checkRun) {
+          core.warning(
+            `⚠️ No in progress check named '${jobName}' found for ${headSha}, skipped updating it with ${testResult.checkName}. Make sure 'job_name' matches the check name of the running job, including a custom job 'name' or matrix values.`
+          )
+          return undefined
+        }
+        check_run_id = checkRun.id
       }
-
-      const check_run_id = checkRun.id
       const checkUrl = `${github.context.serverUrl}/${github.context.repo.owner}/${github.context.repo.repo}/runs/${check_run_id}`
 
       if (checkAnnotations) {
