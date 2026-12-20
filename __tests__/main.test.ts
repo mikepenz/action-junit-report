@@ -27,7 +27,10 @@ async function runAction(inputs: Record<string, string>) {
   }
   vi.resetModules()
   await import('../src/main.js')
-  await vi.waitFor(() => expect(outputs.setOutput).toHaveBeenCalledWith('flaky_summary', expect.anything()))
+  // `run()` is not awaited, parsing the reports can take longer than the default 1s of `waitFor` while other test files run in parallel
+  await vi.waitFor(() => expect(outputs.setOutput).toHaveBeenCalledWith('flaky_summary', expect.anything()), {
+    timeout: 20000
+  })
   const output = (name: string) => outputs.setOutput.mock.calls.find(([key]) => key === name)?.[1]
   return {total: output('total'), failed: output('failed')}
 }
