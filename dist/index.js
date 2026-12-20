@@ -64992,8 +64992,10 @@ var xml_js_lib = __nccwpck_require__(3675);
 
 
 
+// Without `includePassed`, only failures use up the annotations limit: skipped tests listed due to `includeSkipped`
+// and passed tests listed because they were rerun must not push failures out of the check
 function limitCount(annotations, includePassed) {
-    return includePassed ? annotations.length : annotations.filter(a => a.status !== 'skipped').length;
+    return includePassed ? annotations.length : annotations.filter(a => a.status === 'failure').length;
 }
 /**
  * A classname ending with a file extension after a slash is already a file path (e.g. vitest/jest), not a dotted Java class.
@@ -65841,8 +65843,13 @@ function buildSummaryTables(testResults, includePassed, includeSkipped, detailed
                         appendDetailsTable(internalTestResult, detailsTable, includePassed, includeSkipped, includeTimeInSummary, passedDetailIcon, skippedDetailIcon, excludeFailed);
                     }
                 }
-                if (excludeFailed && detailsTable.length === headingIndex + 1) {
+                // no rows under the heading: failed tests were excluded, or the only annotations are passed tests
+                // that were rerun (listed in the flaky table, not here without `includePassed`)
+                if (detailsTable.length === headingIndex + 1) {
                     detailsTable.pop();
+                    if (!excludeFailed && verboseSummary) {
+                        detailsTable.push([{ data: `No test annotations available`, colspan }]);
+                    }
                 }
             }
             if (flakySummary) {

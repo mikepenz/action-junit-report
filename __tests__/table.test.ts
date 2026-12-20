@@ -815,3 +815,42 @@ describe('flaky tests in the summary table', () => {
     expect(passedCell(table)).toBe('3 passed')
   })
 })
+
+describe('details table with passed tests that were rerun', () => {
+  const parseRerunPasses = async () => {
+    const testResult = await parseTestReports(
+      'checkName',
+      'summary',
+      'test_results/maven_surefire_reruns/TEST-demo.FlakyFirstTest.xml',
+      '*',
+      false,
+      false,
+      false,
+      [],
+      undefined,
+      '/'
+    )
+    // keep only flakyA and flakyB, which passed on a rerun
+    testResult.globalAnnotations = testResult.globalAnnotations.filter(annotation => annotation.status === 'success')
+    return testResult
+  }
+
+  it('does not leave a heading without rows when only rerun passes remain', async () => {
+    const testResult = await parseRerunPasses()
+    expect(testResult.globalAnnotations).toHaveLength(2)
+
+    // includePassed: false, detailedSummary: true, flakySummary: true, verboseSummary: true
+    const [, detailTable, flakyTable] = buildSummaryTables([testResult], false, false, true, true, true, false)
+    expect(JSON.stringify(detailTable)).not.toContain('<strong>checkName</strong>')
+    expect(JSON.stringify(detailTable)).toContain('No test annotations available')
+    // the rerun passes are still listed in the flaky table
+    expect(JSON.stringify(flakyTable)).toContain('FlakyFirstTest.flakyA')
+  })
+
+  it('drops the heading without the note when not verbose', async () => {
+    const testResult = await parseRerunPasses()
+    const [, detailTable] = buildSummaryTables([testResult], false, false, true, true, false, false)
+    expect(JSON.stringify(detailTable)).not.toContain('<strong>checkName</strong>')
+    expect(JSON.stringify(detailTable)).not.toContain('No test annotations available')
+  })
+})

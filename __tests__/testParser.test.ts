@@ -1834,6 +1834,30 @@ describe('parseTestReports', () => {
     expect(withoutSkipped.globalAnnotations.map(annotation => annotation.status)).toStrictEqual(['failure', 'failure'])
   })
 
+  it('should not use up the annotations limit with passed tests that were rerun', async () => {
+    const testResult = await parseTestReports(
+      'checkName',
+      'summary',
+      'test_results/maven_surefire_reruns/TEST-demo.FlakyFirstTest.xml',
+      '*',
+      false,
+      false,
+      false,
+      [],
+      undefined,
+      '/',
+      '',
+      [],
+      false,
+      1 // annotationsLimit
+    )
+
+    // flakyA and flakyB passed on a rerun and come first: they must not push the failure out
+    const failures = testResult.globalAnnotations.filter(annotation => annotation.status === 'failure')
+    expect(failures.map(annotation => annotation.title)).toStrictEqual(['FlakyFirstTest.alwaysFails'])
+    expect(testResult.failed).toBe(1)
+  })
+
   it('should skip report files matching excludeReportPaths', async () => {
     const parse = (reportPaths: string, excludeReportPaths: string[]) =>
       parseTestReports(
