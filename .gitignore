@@ -100,3 +100,7 @@ lib/**/*
 
 # Jetbrains files
 .idea/
+# Pressure benchmarks: generated fixtures, results and profiles
+benchmarks/.fixtures/
+benchmarks/results/
+benchmarks/profiles/

@@ -1,0 +1,60 @@
+name: 'Benchmark'
+on:
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: 'Comma separated report sizes (1k, 10k, 100k, 250k)'
+        default: '1k,10k,100k'
+        required: false
+        type: string
+      scenarios:
+        description: 'Comma separated scenarios (empty: all)'
+        default: ''
+        required: false
+        type: string
+      runs:
+        description: 'Measured runs per case (empty: 5, or 3 from 100k)'
+        default: ''
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Install NPM
+        run: |
+          npm ci --ignore-scripts
+      - name: Build the action
+        run: |
+          npm run build && npm run package
+      # Exits non-zero when the output of any case differs from benchmarks/digests.json (behavior changed)
+      - name: Run benchmarks
+        env:
+          SIZES: ${{ inputs.sizes }}
+          SCENARIOS: ${{ inputs.scenarios }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          args=(--label "ci-${GITHUB_RUN_ID}" --compare benchmarks/digests.json --summary-file "$GITHUB_STEP_SUMMARY")
+          [ -n "$SIZES" ] && args+=(--sizes "$SIZES")
+          [ -n "$SCENARIOS" ] && args+=(--scenarios "$SCENARIOS")
+          [ -n "$RUNS" ] && args+=(--runs "$RUNS")
+          node benchmarks/bench.mjs "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: benchmark-results
+          path: benchmarks/results/
+          if-no-files-found: ignore
+          retention-days: 30
