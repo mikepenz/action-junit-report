@@ -83,6 +83,7 @@ export async function run(): Promise<void> {
     const skipAnnotations = core.getInput('skip_annotations') === 'true'
     const truncateStackTraces = core.getBooleanInput('truncate_stack_traces')
     const resolveIgnoreClassname = core.getBooleanInput('resolve_ignore_classname')
+    const annotateFlaky = core.getBooleanInput('annotate_flaky')
 
     if (excludeSources.length === 0) {
       excludeSources = ['/build/', '/__pycache__/']
@@ -134,7 +135,8 @@ export async function run(): Promise<void> {
         includeSkipped && detailedSummary, // skipped tests are only listed in the detailed summary
         excludeReportPaths,
         maxTestCases,
-        flakySummary
+        flakySummary,
+        annotateFlaky
       )
       mergedResult.totalCount += testResult.totalCount
       mergedResult.skipped += testResult.skipped
