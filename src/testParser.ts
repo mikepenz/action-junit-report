@@ -37,10 +37,28 @@ interface ParseBudget {
   truncated: boolean
 }
 
+const failureCounts = new WeakMap<Annotation[], {length: number; failures: number}>()
+
 // Without `includePassed`, only failures use up the annotations limit: skipped tests listed due to `includeSkipped`
 // and passed tests listed because they were rerun must not push failures out of the check
 function limitCount(annotations: Annotation[], includePassed: boolean): number {
-  return includePassed ? annotations.length : annotations.filter(a => a.status === 'failure').length
+  if (includePassed) return annotations.length
+  // annotations are only ever appended, so each call counts just the ones added since the previous call on this array
+  let counted = failureCounts.get(annotations)
+  if (!counted || counted.length > annotations.length) {
+    counted = {length: 0, failures: 0}
+    failureCounts.set(annotations, counted)
+  }
+  for (let i = counted.length; i < annotations.length; i++) {
+    if (annotations[i].status === 'failure') counted.failures++
+  }
+  counted.length = annotations.length
+  return counted.failures
+}
+
+/** `target.push(...items)` passes every item as an argument, which fails for a few hundred thousand of them. */
+function appendAll<T>(target: T[], items: T[]): void {
+  for (const item of items) target.push(item)
 }
 
 type TestCaseIssue = {
@@ -642,8 +660,8 @@ async function parseSuite(
     retriedCount += parsedTestCases.retriedCount
     flakyCount += parsedTestCases.flakyCount
     time += parsedTestCases.time
-    annotations.push(...parsedTestCases.annotations)
-    globalAnnotations.push(...parsedTestCases.annotations)
+    appendAll(annotations, parsedTestCases.annotations)
+    appendAll(globalAnnotations, parsedTestCases.annotations)
   }
 
   // parse child test suites

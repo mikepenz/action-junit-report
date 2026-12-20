@@ -6,6 +6,7 @@
     "big-output/10k/default": "99ba79776f798ccfb6fb2564a70c182ed433e19042ab3df7e4701be6b15bf0bb",
     "big-output/1k/all-in": "b95c01e1f000d1d0e6984f8d87f8ea5e916849f41e28efdb28caddf311831c06",
     "big-output/1k/default": "f736b0f71549cb36f80e84c2144aa092aa30bc14850aff009acc8508d428b3ef",
+    "big-output/250k/all-in": "559a420bf804fb9a14d57117d1c1c616a0c8d47136e9b701149d679d7dd8d43f",
     "big-output/250k/default": "22e1a3d9b54b5e69e338ffc5f2ccad756ac3442c609fdc8ce996d826c395e7eb",
     "fail-heavy/100k/all-in": "911d9e83564a52b5081317daee460cbcb5da63260228e955583e5a0d0a8561e9",
     "fail-heavy/100k/default": "c3e8f924398258d47343255119b0ace2742f56d38c99ad6253370390ceec399a",
@@ -16,6 +17,7 @@
     "fail-heavy/1k/all-in": "3aab2551bc30af2d7f44348377945b2acd56b84b4d6d52f3bc7f2adf57640eb2",
     "fail-heavy/1k/default": "aee79018a1045b51d0212611686ed5b4cb8774723ac4a2305be8fde473d7896a",
     "fail-heavy/1k/limited": "aee79018a1045b51d0212611686ed5b4cb8774723ac4a2305be8fde473d7896a",
+    "fail-heavy/250k/all-in": "abdf04e749fef1ea5ddbeb44b7f84d55659b48ea885fc689c499d8b8972036cd",
     "fail-heavy/250k/default": "dece0ffc179b0e3c9a5e4e22e340dbe99a1520102faf7e7915da698f15f9cb15",
     "many-classes/100k/all-in": "b7b11fe68fb57797181b570d4226a4dd33846dc44fdc8b26d3ce4a87923a8674",
     "many-classes/100k/default": "d6216488b26e1464e117f71fba11764153960156db5444d3cc76aaabfb3c5ae7",
@@ -23,6 +25,7 @@
     "many-classes/10k/default": "a96d57f16cd7817023f052ba17da64b9de4ca78a5ae4f03e0a13c9fdea9e19ea",
     "many-classes/1k/all-in": "97169f224cb3133eb3e2549d4a616346df542ea86415efe814048f8642bfa829",
     "many-classes/1k/default": "53bded2b03e739d62b5a2498792c49b93a713484014ced0c40f51f68537a60ef",
+    "many-classes/250k/all-in": "3e55c241c07934011d0ae6d55ea50f18a90397af3d518df40d4bd9e84464edaf",
     "many-classes/250k/default": "6b1769c36b53a7623fec52dbd79726db86e345b63e749079e2ca87ba47a78663",
     "many-files/100k/all-in": "edf1a88a1f0b8bf103aef919511e0eabfe057fb735e4bdc7d1450b3a265cd3a7",
     "many-files/100k/default": "fed2acccc4d1e7e8ef2beeaba3697a9affad9195088a319d296495b8a3c62f26",
@@ -41,6 +44,7 @@
     "pass-heavy/10k/default": "984c4513440045c187316b3aeab692d930b211889503d3d60dd5d58b53c3c272",
     "pass-heavy/1k/all-in": "3f43754971a50aaf6998ed35a854a0b1538a545dee4b53c721237b23e662c5d5",
     "pass-heavy/1k/default": "9e6280f1a607550f8b20de5b6c0c9ecb4b9a672d2f6d6e74dbbb488c540484b9",
+    "pass-heavy/250k/all-in": "3230731e02269ff799d2bfb7f54df164399d7d3b4d40c4e6a2fe0c4c2651355b",
     "pass-heavy/250k/default": "d810b578af5cc9cc66f9d4cf91204d033a8e69585be53edf66e10a87e03d64e7",
     "retries/100k/all-in": "acd1fc27476c8432e7579f35d8e5dda7d955e5058fa44eb32431b049af73b92f",
     "retries/100k/default": "88c1365fc49cb4d8c86269d765e5110d6627246a4fed143097bcccf6c5167079",
@@ -51,13 +55,8 @@
     "retries/1k/all-in": "2a63d48112dd24dca6e04387ad1edb4dff241111d006f5f56c717b04b79df6e5",
     "retries/1k/default": "b562b2abeaab28b420eee4c78e08ecc9674e266f3df13531c31486465a31c181",
     "retries/1k/limited": "b562b2abeaab28b420eee4c78e08ecc9674e266f3df13531c31486465a31c181",
+    "retries/250k/all-in": "b0c0cb8f9fcf68b9c2561b73c4d92fb209e9dc0a2ba00efed769e0b70e61feaf",
     "retries/250k/default": "7cc1dc2330a176ec62504dd4ce1c2c531b6b793ab9a0dff5c94ab8a0c401bfdb"
   },
-  "knownCrashes": [
-    "big-output/250k/all-in",
-    "fail-heavy/250k/all-in",
-    "many-classes/250k/all-in",
-    "pass-heavy/250k/all-in",
-    "retries/250k/all-in"
-  ]
+  "knownCrashes": []
 }
