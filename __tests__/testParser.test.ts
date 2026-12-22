@@ -2383,6 +2383,24 @@ describe('parseTestReports', () => {
     })
   })
 
+  it('should keep the test name as it is in check_title_template', async () => {
+    const testResult = await parseFile(
+      'test_results/issues/testTitleTemplate.xml',
+      '',
+      false,
+      false,
+      false,
+      [],
+      '{{SUITE_NAME}}/{{TEST_NAME}} ({{CLASS_NAME}}) {{SUITE_NAME}} {{OTHER}}'
+    )
+    expect(testResult!!.globalAnnotations.map(annotation => annotation.title)).toStrictEqual([
+      "shop/matches ^\\d+$' end (Shop) shop {{OTHER}}",
+      'shop/pays $& now (Shop) shop {{OTHER}}',
+      'shop/price is $$5 (Shop) shop {{OTHER}}',
+      'shop/renders {{CLASS_NAME}} (Shop) shop {{OTHER}}'
+    ])
+  })
+
   it('should apply transformers to FILE_NAME in check_title_template', async () => {
     // Simulates the user's scenario where transformers remove workspace path
     // and check_title_template uses {{FILE_NAME}}
