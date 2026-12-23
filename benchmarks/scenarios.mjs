@@ -189,6 +189,30 @@ export const SCENARIOS = {
       fs.closeSync(f)
       return {report_paths: path.join(dir, '*.xml')}
     }
+  },
+  'captured-output': {
+    description: 'mostly output and properties, like the reports of Maven Surefire',
+    generate(dir, n) {
+      const r = rng(7)
+      const files = Math.min(200, Math.floor(n / 20))
+      const per = n / files
+      const line = 'INFO some log output [main] <system-out> & more (File.java:42) 0123456789\n'
+      let properties = '<properties>\n'
+      for (let p = 0; p < 100; p++) properties += `<property name="property${p}" value="${`/path/to/lib${p}.jar:`.repeat(50)}&#10;"/>\n`
+      properties += '</properties>\n'
+      for (let fi = 0; fi < files; fi++) {
+        let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="com.example.Output${fi}Test" tests="${per}">\n${properties}`
+        for (let k = 0; k < per; k++) {
+          const i = fi * per + k
+          const cls = `com.example.Output${fi}Test`
+          const failure = i % 100 === 0 ? `<failure message="failed ${i}"><![CDATA[<system-out>${stack(cls, i, 3)}</system-out>]]></failure>\n` : ''
+          const output = i % 3 === 0 ? esc(line.repeat(5)) : `<![CDATA[${line.repeat(5)}]]>`
+          xml += `<testcase name="test${i}" classname="${cls}" time="${(r() * 2).toFixed(3)}">\n${failure}<system-out>${output}</system-out>\n<system-err>${output}</system-err>\n</testcase>\n`
+        }
+        fs.writeFileSync(path.join(dir, `TEST-output${fi}.xml`), `${xml}</testsuite>\n`)
+      }
+      return {report_paths: path.join(dir, '*.xml')}
+    }
   }
 }
 

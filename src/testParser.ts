@@ -391,6 +391,67 @@ export async function resolvePath(
   return normalizedFilename
 }
 
+// The references the parser resolves for sure. A report with an unknown one is malformed
+const REFERENCE = '&(?:amp|lt|gt|quot|apos|#(?:9|10|13|3[2-9]|[4-9]\\d|[1-9]\\d{2,3}));'
+// Repeated groups are limited, as an endless repeat overflows the regex stack. Anything longer is left to the parser
+const ATTRIBUTE = `[ \\t\\r\\n]+(?:name|value)="[^"&]*(?:${REFERENCE}[^"&]*){0,1000}"`
+
+const UNUSED_ELEMENT = /<(system-out|system-err|properties)>/y
+const OUTPUT_PART = new RegExp(`<!\\[CDATA\\[[^]*?\\]\\]>|[^<&]+|${REFERENCE}`, 'y')
+const PROPERTIES_PART = new RegExp(
+  `[ \\t\\r\\n]+|<property(?:${ATTRIBUTE}){0,1000}[ \\t\\r\\n]*(?:/>|></property>)`,
+  'y'
+)
+/** A comment, CDATA section, processing instruction or tag. Quoted attribute values may contain any of them */
+const MARKUP =
+  /<!--[^]*?-->|<!\[CDATA\[[^]*?\]\]>|<\?[^?]*\?>|<\/?[A-Za-z_:][^"'>]*(?:(?:"[^"]*"|'[^']*')[^"'>]*){0,1000}>/y
+
+/** The end of the unused element at `start`. -1 if there is none, or if its content is not as expected */
+function findUnusedElementEnd(data: string, start: number): number {
+  UNUSED_ELEMENT.lastIndex = start
+  const name = UNUSED_ELEMENT.exec(data)?.[1]
+  if (!name) return -1
+  const part = name === 'properties' ? PROPERTIES_PART : OUTPUT_PART
+  let end = UNUSED_ELEMENT.lastIndex
+  part.lastIndex = end
+  while (part.test(data)) end = part.lastIndex
+  const closingTag = `</${name}>`
+  return data.startsWith(closingTag, end) ? end + closingTag.length : -1
+}
+
+/**
+ * Removes the captured output and the properties, which the action never reads. They can be most of a report (like the
+ * ones of Maven Surefire), and finding their end is a lot faster than parsing them.
+ *
+ * Only elements the parser accepts for sure are removed, everything else is left to it: a malformed report still fails.
+ * The report is untrusted, so it is matched one part at a time, which keeps the runtime linear and the regex stack small.
+ */
+function removeUnusedElements(data: string): string {
+  let result = ''
+  let copied = 0
+  let depth = 0
+  let start = data.indexOf('<')
+  while (start >= 0) {
+    let end = depth > 0 ? findUnusedElementEnd(data, start) : -1
+    if (end >= 0) {
+      // the empty comment keeps the text around it apart: `&l` and `t;` must not become a valid reference
+      result += `${data.slice(copied, start)}<!---->`
+      copied = end
+    } else {
+      MARKUP.lastIndex = start
+      if (!MARKUP.test(data)) break
+      end = MARKUP.lastIndex
+      if (data[start + 1] !== '!' && data[start + 1] !== '?') {
+        if (data[start + 1] === '/') depth--
+        else if (data[end - 2] !== '/') depth++
+        if (depth <= 0) break // end of the root element
+      }
+    }
+    start = data.indexOf('<', end)
+  }
+  return result + data.slice(copied)
+}
+
 /**
  * Parses the report into the compact structure of xml-js. CDATA sections share the text key, this keeps text and CDATA
  * of an element in one array in document order, including the whitespace between the sections (otherwise sections
@@ -476,7 +537,13 @@ export async function parseFile(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let report: any
   try {
-    report = parseXml(data)
+    const reduced = removeUnusedElements(data)
+    try {
+      report = parseXml(reduced)
+    } catch (error) {
+      if (reduced === data) throw error
+      report = parseXml(data) // fails with the error of the whole report
+    }
   } catch (error) {
     // do not echo (potentially report controlled) parser output beyond a short single line
     const reason = String(error instanceof Error ? error.message : error)

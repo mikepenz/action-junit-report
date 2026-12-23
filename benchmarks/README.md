@@ -59,6 +59,7 @@ npm run bench -- --label branch --baseline benchmarks/results/main.json --compar
 | `many-files` | many report files with nested suites |
 | `retries` | `check_retries`, surefire `flakyFailure`/`rerunFailure` |
 | `big-output` | a few failures with multi-MB output (memory) |
+| `captured-output` | large `<system-out>`, `<system-err>` and `<properties>`, which the action does not read |
 
 Each runs with these input profiles, because the inputs change which code runs: `default` (the action defaults),
 `all-in` (`include_passed`, `detailed_summary`, `flaky_summary`, `check_retries`, `failed_summary_logs`,
