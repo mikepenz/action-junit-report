@@ -213,6 +213,35 @@ export const SCENARIOS = {
       }
       return {report_paths: path.join(dir, '*.xml')}
     }
+  },
+  'surefire-like': {
+    description: 'the shape of real Maven Surefire reports: many ~250 KB files, almost all of it properties and output',
+    generate(dir, n) {
+      const r = rng(11)
+      // 100k tests are 848 files, as in a real multi-module build (~220 MB of reports)
+      const files = Math.max(1, Math.round((n / 100_000) * 848))
+      const per = Math.max(1, Math.round(n / files))
+      const line = '2026-12-24 10:15:42.123 INFO  [main] c.e.service.SomeService - handled request id=12345 status=OK <ok> & done\n'
+      let properties = '<properties>\n'
+      for (let p = 0; p < 150; p++) {
+        const size = p === 3 || p === 4 ? 30_000 : p % 10 === 0 ? 400 : 40 // the class paths are the big ones
+        properties += `<property name="prop.${p}" value="${`/home/runner/.m2/lib${p}.jar:`.repeat(Math.ceil(size / 30)).slice(0, size)}"/>\n`
+      }
+      properties += '</properties>\n'
+      for (let fi = 0; fi < files; fi++) {
+        const cls = `com.example.Surefire${fi}Test`
+        let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="${cls}" tests="${per}">\n${properties}`
+        for (let k = 0; k < per; k++) {
+          const i = fi * per + k
+          const failure = i % 50 === 0 ? `<failure message="failed ${i}" type="java.lang.AssertionError"><![CDATA[${stack(cls, i, 6)}]]></failure>\n` : ''
+          const body = line.repeat(14)
+          const output = i % 4 === 0 ? esc(body) : `<![CDATA[${body}]]>`
+          xml += `<testcase name="test${i}" classname="${cls}" time="${(r() * 2).toFixed(3)}">\n${failure}<system-out>${output}</system-out>\n</testcase>\n`
+        }
+        fs.writeFileSync(path.join(dir, `TEST-${cls}.xml`), `${xml}</testsuite>\n`)
+      }
+      return {report_paths: path.join(dir, '*.xml')}
+    }
   }
 }
 
