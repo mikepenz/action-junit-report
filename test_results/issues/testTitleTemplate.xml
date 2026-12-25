@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="shop" tests="4" failures="4">
+  <testcase classname="pkg.Shop" name="matches ^\d+$' end"><failure message="boom">boom</failure></testcase>
+  <testcase classname="pkg.Shop" name="pays $&amp; now"><failure message="boom">boom</failure></testcase>
+  <testcase classname="pkg.Shop" name="price is $$5"><failure message="boom">boom</failure></testcase>
+  <testcase classname="pkg.Shop" name="renders {{CLASS_NAME}}"><failure message="boom">boom</failure></testcase>
+</testsuite>

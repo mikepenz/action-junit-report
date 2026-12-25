@@ -75,7 +75,7 @@ inputs:
     default: 'true'
   check_title_template:
     description: |-
-      Template to configure the title format. Placeholders: {{FILE_NAME}}, {{SUITE_NAME}}, {{TEST_NAME}}, {{CLASS_NAME}}, {{BREAD_CRUMB}}.
+      Template to configure the title format. Placeholders: {{FILE_NAME}}, {{SUITE_NAME}}, {{TEST_NAME}}, {{CLASS_NAME}}, {{BREAD_CRUMB}}. Every occurrence of a placeholder is replaced.
     required: false
   bread_crumb_delimiter:
     description: |-

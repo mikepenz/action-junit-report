@@ -612,9 +612,9 @@ export function ungroupTestResult(testResult: TestResult): TestResult[] {
   }))
 }
 
-function templateVar(varName: string): string {
-  return `{{${varName}}}`
-}
+const TITLE_PLACEHOLDERS = ['FILE_NAME', 'BREAD_CRUMB', 'SUITE_NAME', 'TEST_NAME', 'CLASS_NAME'] as const
+type TitlePlaceholder = (typeof TITLE_PLACEHOLDERS)[number]
+const TITLE_PLACEHOLDER_REGEX = new RegExp(`{{(${TITLE_PLACEHOLDERS.join('|')})}}`, 'g')
 
 async function parseSuite(
   /* eslint-disable  @typescript-eslint/no-explicit-any */
@@ -854,12 +854,15 @@ async function createTestCaseAnnotation(
     const fileName = pos.fileName !== testcase._attributes.name ? transformedFileName : ''
     const baseClassName = testcase._attributes.classname ? testcase._attributes.classname : testcase._attributes.name
     const className = lastClassSegment(baseClassName)
-    title = checkTitleTemplate
-      .replace(templateVar('FILE_NAME'), fileName)
-      .replace(templateVar('BREAD_CRUMB'), breadCrumb ?? '')
-      .replace(templateVar('SUITE_NAME'), suiteName ?? '')
-      .replace(templateVar('TEST_NAME'), testcase._attributes.name)
-      .replace(templateVar('CLASS_NAME'), className)
+    const values: Record<TitlePlaceholder, string> = {
+      FILE_NAME: fileName,
+      BREAD_CRUMB: breadCrumb ?? '',
+      SUITE_NAME: suiteName ?? '',
+      TEST_NAME: testcase._attributes.name,
+      CLASS_NAME: className
+    }
+    // one pass with a function, so nothing in the values (like `$&`) is read as a pattern or a placeholder
+    title = checkTitleTemplate.replace(TITLE_PLACEHOLDER_REGEX, (_, name: TitlePlaceholder) => values[name])
   } else if (pos.fileName !== testcase._attributes.name) {
     // special handling to use class name only for title in case class name was ignored for `resolveClassname`
     if (resolveIgnoreClassname && testcase._attributes.classname) {
