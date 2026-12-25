@@ -80,6 +80,35 @@ Reproduce with `npm run bench` (see [README](README.md)).
 | retries | 10k | limited | 0.23s (0.23s–0.24s) | 140 MB | 0.31s | ok |
 | retries | 100k | limited | 1.24s (1.20s–1.35s) | 366 MB | 1.64s | ok |
 
+## Captured output and properties
+
+`<system-out>`, `<system-err>` and `<properties>` are removed before a report is parsed (the action never reads them).
+Measured with `--versus`: the bundle of `origin/main` (4ca77ef) against this change, alternating runs, median of 5. Linux
+arm64 container (Apple `container`, 4 CPUs), Node v24.24.0, so absolute numbers differ from the tables above. The
+output digests of both bundles are identical in every row.
+
+`surefire-like` is the shape of real Maven Surefire reports (848 files of ~250 KB at 100k tests, ~220 MB, almost all of it
+properties and output), `captured-output` is a synthetic variant with 200 files.
+
+| scenario | size | inputs | wall (old → new) | CPU (old → new) | peak RSS (old → new) |
+|---|---|---|---|---|---|
+| captured-output | 1k | default | 0.29s → 0.14s (-51%) | 0.36s → 0.17s (-54%) | 147 → 94 MB (-36%) |
+| captured-output | 1k | all-in | 0.34s → 0.19s (-43%) | 0.40s → 0.20s (-50%) | 151 → 104 MB (-31%) |
+| captured-output | 10k | default | 0.85s → 0.38s (-56%) | 0.88s → 0.37s (-58%) | 246 → 108 MB (-56%) |
+| captured-output | 10k | all-in | 0.91s → 0.46s (-50%) | 1.05s → 0.57s (-46%) | 203 → 144 MB (-29%) |
+| captured-output | 100k | default | 2.83s → 1.30s (-54%) | 2.89s → 1.31s (-55%) | 367 → 194 MB (-47%) |
+| captured-output | 100k | all-in | 3.80s → 2.28s (-40%) | 4.13s → 2.61s (-37%) | 555 → 436 MB (-21%) |
+| surefire-like | 1k | default | 0.18s → 0.13s (-28%) | 0.26s → 0.18s (-30%) | 112 → 95 MB (-15%) |
+| surefire-like | 1k | all-in | 0.23s → 0.19s (-20%) | 0.29s → 0.23s (-20%) | 128 → 111 MB (-13%) |
+| surefire-like | 10k | default | 0.57s → 0.33s (-42%) | 0.63s → 0.37s (-41%) | 195 → 121 MB (-38%) |
+| surefire-like | 10k | all-in | 0.71s → 0.46s (-35%) | 0.89s → 0.63s (-29%) | 212 → 149 MB (-30%) |
+| surefire-like | 100k | default | 3.97s → 1.70s (-57%) | 3.71s → 1.55s (-58%) | 479 → 195 MB (-59%) |
+| surefire-like | 100k | all-in | 5.09s → 2.84s (-44%) | 5.15s → 2.99s (-42%) | 661 → 418 MB (-37%) |
+
+The scenarios without captured output are not slower: CPU within ±6% of `main` for `pass-heavy` and `many-files`
+(noise level on a loaded machine). A 16 MB report with many tags and no captured output is about 9% slower (the scan
+finds nothing to remove), 16 MB of output is 7–50x faster to parse.
+
 ## 250k stress probe
 
 | scenario | size | inputs | wall (median, min–max) | peak RSS | CPU | exit |
