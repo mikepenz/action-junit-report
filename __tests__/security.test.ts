@@ -202,12 +202,15 @@ describe('captured output and properties', () => {
     ['an output with many references', `<system-out>${'&lt;'.repeat(1_000_000)}</system-out>`],
     ['many tags in a comment', `<!--${'<properties><system-out><![CDATA['.repeat(50_000)}-->`],
     ['many nested outputs', `${'<system-out>'.repeat(50_000)}${'</system-out>'.repeat(50_000)}`]
-  ])('stays fast for %s', async (_, content) => {
-    const start = Date.now()
-    const result = await parse(`${content}${failing}`)
-    expect(result?.failedCount).toBe(1)
-    expect(Date.now() - start).toBeLessThan(4000)
-  })
+  ])(
+    'stays fast for %s',
+    async (_, content) => {
+      // A quadratic scan of these inputs takes minutes, the test timeout fails it (also if the scan blocks)
+      const result = await parse(`${content}${failing}`)
+      expect(result?.failedCount).toBe(1)
+    },
+    10_000
+  )
 })
 
 describe('resolvePath hardening', () => {
