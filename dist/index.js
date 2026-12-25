@@ -65493,6 +65493,8 @@ function ungroupTestResult(testResult) {
         testResults: [actual]
     }));
 }
+const TITLE_PLACEHOLDERS = ['FILE_NAME', 'BREAD_CRUMB', 'SUITE_NAME', 'TEST_NAME', 'CLASS_NAME'];
+const TITLE_PLACEHOLDER_REGEX = new RegExp(`{{(${TITLE_PLACEHOLDERS.join('|')})}}`, 'g');
 async function parseSuite(
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 suite, suiteRegex, // no-op
@@ -65633,7 +65635,7 @@ async function createTestCaseAnnotation(testcase, issue, failureIndex, totalFail
             CLASS_NAME: className
         };
         // one pass with a function, so nothing in the values (like `$&`) is read as a pattern or a placeholder
-        title = checkTitleTemplate.replace(/{{(FILE_NAME|BREAD_CRUMB|SUITE_NAME|TEST_NAME|CLASS_NAME)}}/g, (_, name) => values[name]);
+        title = checkTitleTemplate.replace(TITLE_PLACEHOLDER_REGEX, (_, name) => values[name]);
     }
     else if (pos.fileName !== testcase._attributes.name) {
         // special handling to use class name only for title in case class name was ignored for `resolveClassname`
