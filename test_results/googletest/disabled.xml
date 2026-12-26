@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="5" failures="1" disabled="2" errors="0" time="0." timestamp="2026-12-26T18:35:27.146" name="AllTests">
+  <testsuite name="Cart" tests="4" failures="1" disabled="1" skipped="1" errors="0" time="0." timestamp="2026-12-26T18:35:27.147">
+    <testcase name="AddsItem" file="sample.cc" line="2" status="run" result="completed" time="0." timestamp="2026-12-26T18:35:27.147" classname="Cart" />
+    <testcase name="DISABLED_AppliesCoupon" file="sample.cc" line="3" status="notrun" result="suppressed" time="0." timestamp="1970-01-01T02:00:00.000" classname="Cart" />
+    <testcase name="SkipsOnMac" file="sample.cc" line="4" status="run" result="skipped" time="0." timestamp="2026-12-26T18:35:27.147" classname="Cart">
+      <skipped message="sample.cc:4&#x0A;needs linux&#x0A;"><![CDATA[sample.cc:4
+needs linux
+]]></skipped>
+    </testcase>
+    <testcase name="RejectsNegative" file="sample.cc" line="5" status="run" result="completed" time="0." timestamp="2026-12-26T18:35:27.147" classname="Cart">
+      <failure message="sample.cc:5&#x0A;Expected equality of these values:&#x0A;  -1&#x0A;  0&#x0A;qty &lt;b&gt; &amp; | pipe&#x0A;" type=""><![CDATA[sample.cc:5
+Expected equality of these values:
+  -1
+  0
+qty <b> & | pipe
+]]></failure>
+      <failure message="sample.cc:5&#x0A;Value of: false&#x0A;  Actual: false&#x0A;Expected: true&#x0A;" type=""><![CDATA[sample.cc:5
+Value of: false
+  Actual: false
+Expected: true
+]]></failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="DISABLED_Checkout" tests="1" failures="0" disabled="1" skipped="0" errors="0" time="0." timestamp="1970-01-01T02:00:00.000">
+    <testcase name="Pays" file="sample.cc" line="7" status="notrun" result="suppressed" time="0." timestamp="1970-01-01T02:00:00.000" classname="DISABLED_Checkout" />
+  </testsuite>
+</testsuites>
