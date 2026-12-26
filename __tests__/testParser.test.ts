@@ -760,6 +760,27 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
     expect(notice.length).toBe(0)
   })
 
+  it('should count tests disabled in GoogleTest as skipped', async () => {
+    const testResult = await parseFile('test_results/googletest/disabled.xml', '*', true)
+    expect(testResult).toBeDefined()
+    const {totalCount, skippedCount, failedCount, passedCount, globalAnnotations} = testResult!!
+
+    expect({totalCount, skippedCount, failedCount, passedCount}).toStrictEqual({
+      totalCount: 5,
+      skippedCount: 3,
+      failedCount: 1,
+      passedCount: 1
+    })
+    expect(globalAnnotations.map(({title, status}) => [title, status])).toStrictEqual([
+      ['sample.cc.AddsItem', 'success'],
+      ['sample.cc.DISABLED_AppliesCoupon', 'skipped'],
+      ['sample.cc.SkipsOnMac', 'skipped'],
+      ['sample.cc.RejectsNegative (failure 1/2)', 'failure'],
+      ['sample.cc.RejectsNegative (failure 2/2)', 'failure'],
+      ['sample.cc.Pays', 'skipped']
+    ])
+  })
+
   it('should parse disabled tests as notices when annotatePassed=true', async () => {
     const testResult = await parseFile(
       'test_results/issues/testDisabled.xml',

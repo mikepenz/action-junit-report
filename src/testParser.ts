@@ -994,10 +994,11 @@ function countReruns(testcase: any): number {
   return countElements(testcase, rerunElements)
 }
 
+/** Values of the `status` attribute that mark a skipped test, GoogleTest writes `notrun` for a disabled one */
+const skippedStatuses = ['disabled', 'ignored', 'notrun']
+
 function isSkipped(testcase: any): boolean {
-  return Boolean(
-    testcase.skipped || testcase._attributes.status === 'disabled' || testcase._attributes.status === 'ignored'
-  )
+  return Boolean(testcase.skipped) || skippedStatuses.includes(testcase._attributes.status)
 }
 
 /** How good an attempt of a retried test is, when picking the one to report: Success > Failure > Skip. */
