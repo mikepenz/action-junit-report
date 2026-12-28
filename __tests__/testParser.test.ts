@@ -760,6 +760,34 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
     expect(notice.length).toBe(0)
   })
 
+  it('should parse the time of tests that take over 1000 seconds in Maven Surefire', async () => {
+    const testResult = await parseFile('test_results/maven_surefire_long/TEST-demo.MigrationTest.xml', '*', true)
+    expect(testResult).toBeDefined()
+    const {time, globalAnnotations} = testResult!!
+
+    expect(time).toBeCloseTo(1234.754, 3)
+    expect(globalAnnotations.map(annotation => annotation.time)).toStrictEqual([0.254, 1234.5])
+  })
+
+  it.each([
+    ['1,234,567.89', 1234567.89],
+    ['1234.5', 1234.5],
+    ['1.5E-4', 0.00015],
+    ['0,005', 0], // a decimal comma, not 5 seconds
+    ['1,234', 1], // either 1234 or 1.234 seconds
+    ['', 0]
+  ])('should parse the time "%s" as %d seconds', async (value, expected) => {
+    const dir = fs.mkdtempSync(pathHelper.join(os.tmpdir(), 'parse-time-'))
+    try {
+      const file = pathHelper.join(dir, 'report.xml')
+      fs.writeFileSync(file, `<testsuite name="s"><testcase name="t" time="${value}"/></testsuite>`)
+      const testResult = await parseFile(file)
+      expect(testResult?.time).toBe(expected)
+    } finally {
+      fs.rmSync(dir, {recursive: true})
+    }
+  })
+
   it('should count tests disabled in GoogleTest as skipped', async () => {
     const testResult = await parseFile('test_results/googletest/disabled.xml', '*', true)
     expect(testResult).toBeDefined()

@@ -66049,6 +66049,17 @@ function lastFailedAttempt(testcase) {
         return null;
     return { _attributes: rerun._attributes, _text: rerun._text ?? rerun.stackTrace?._text };
 }
+/** A time with thousands separators, like `1,234.5`. Without the fraction, the comma could be a decimal one (`1,234`) */
+const GROUPED_TIME = /^[1-9]\d{0,2}(?:,\d{3})+\.\d+$/;
+/**
+ * The time of a test case in seconds, 0 if there is none. Maven Surefire up to 3.1.0 writes thousands separators, which
+ * `parseFloat` stops at.
+ */
+function parseTime(time) {
+    if (!time)
+        return 0;
+    return parseFloat(GROUPED_TIME.test(time) ? time.replaceAll(',', '') : time);
+}
 async function parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testcases, includePassed = false, annotateNotice = false, checkRetries = false, excludeSources, checkTitleTemplate = undefined, testFilesPrefix = '', transformer, followSymlink, truncateStackTraces, limit = -1, resolveIgnoreClassname = false, includeSkipped = false, reportFlaky = false, annotateFlaky = false) {
     const toIssueArray = (value) => {
         if (!value)
@@ -66117,7 +66128,7 @@ async function parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testc
     for (const testcase of testcases) {
         totalCount++;
         // fish the time-taken out of the test case attributes, if present
-        const testTime = testcase._attributes.time === undefined ? 0 : parseFloat(testcase._attributes.time);
+        const testTime = parseTime(testcase._attributes.time);
         time += testTime;
         const failureIssues = toIssueArray(testcase.failure);
         const errorIssues = toIssueArray(testcase.error);

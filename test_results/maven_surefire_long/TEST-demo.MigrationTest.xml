@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" name="demo.MigrationTest" time="1,234.859" tests="2" errors="0" skipped="0" failures="0">
+  <testcase name="migratesOneCustomer" classname="demo.MigrationTest" time="0.254"/>
+  <testcase name="migratesAllCustomers" classname="demo.MigrationTest" time="1,234.5"/>
+</testsuite>
