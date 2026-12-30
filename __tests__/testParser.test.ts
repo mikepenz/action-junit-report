@@ -2447,6 +2447,17 @@ describe('parseTestReports', () => {
     ])
   })
 
+  it('should annotate failures of classes named like a member of Object', async () => {
+    const testResult = await parseFile('test_results/issues/testObjectMemberNames.xml', '', false, false, false, [
+      '/node_modules/'
+    ])
+    expect(testResult!!.globalAnnotations.map(annotation => annotation.path)).toStrictEqual([
+      'constructor',
+      'toString',
+      '__proto__'
+    ])
+  })
+
   it('should apply transformers to FILE_NAME in check_title_template', async () => {
     // Simulates the user's scenario where transformers remove workspace path
     // and check_title_template uses {{FILE_NAME}}
