@@ -2902,3 +2902,97 @@ describe('flaky failure reporting (annotate_flaky)', () => {
     expect(failures[0].message).toBe('third error')
   })
 })
+
+describe('resolvePath duplicate file disambiguation (#1324)', () => {
+  const workspaces: string[] = []
+  const createWorkspace = (files: Record<string, string>): string => {
+    const workspace = fs.mkdtempSync(pathHelper.join(os.tmpdir(), 'resolve-dup-')) + '/'
+    workspaces.push(workspace)
+    for (const [file, content] of Object.entries(files)) {
+      const fullPath = pathHelper.join(workspace, file)
+      fs.mkdirSync(pathHelper.dirname(fullPath), {recursive: true})
+      fs.writeFileSync(fullPath, content)
+    }
+    return workspace
+  }
+
+  afterAll(() => workspaces.forEach(workspace => fs.rmSync(workspace, {recursive: true, force: true})))
+
+  it('resolves duplicate feature files across target folders from failure stack trace without cache poisoning', async () => {
+    const workspace = createWorkspace({
+      'features/target_1/Test1.feature': 'Feature: Target 1\n  Scenario: Test1.1 First Target\n    Given step a\n',
+      'features/target_2/Test1.feature': 'Feature: Target 2\n  Scenario: Test1.11 Title Goes Here\n    Given step b\n'
+    })
+    const reportPath = pathHelper.join(workspace, 'report.xml')
+    fs.writeFileSync(
+      reportPath,
+      `<testsuite name="cucumber" tests="2" failures="2">
+        <testcase classname="Test1" name="Test1.1 First Target" time="1.2">
+          <failure message="failed Test1.1 First Target" type="failed"><![CDATA[ Scenario: Test1.1 First Target Given
+    features/target_1/Test1.feature:14:in \`step a' ]]></failure>
+        </testcase>
+        <testcase classname="Test1" name="Test1.11 Title Goes Here" time="9.18">
+          <failure message="failed Test1.11 Title Goes Here" type="failed"><![CDATA[ Scenario: Test1.11 Title Goes Here Given
+    features/target_2/Test1.feature:278:in \`step name' ]]></failure>
+        </testcase>
+      </testsuite>`
+    )
+
+    const prevWorkspace = process.env['GITHUB_WORKSPACE']
+    process.env['GITHUB_WORKSPACE'] = workspace.slice(0, -1)
+    try {
+      const result = await parseFile(reportPath)
+      expect(result).toBeDefined()
+      expect(result!.globalAnnotations.map(a => ({path: a.path, start_line: a.start_line}))).toStrictEqual([
+        {path: 'features/target_1/Test1.feature', start_line: 14},
+        {path: 'features/target_2/Test1.feature', start_line: 278}
+      ])
+    } finally {
+      if (prevWorkspace === undefined) delete process.env['GITHUB_WORKSPACE']
+      else process.env['GITHUB_WORKSPACE'] = prevWorkspace
+    }
+  })
+
+  it('respects path boundaries and Windows separators when disambiguating stack traces', async () => {
+    const workspace = createWorkspace({
+      'other_features/target_2/DupSpec.feature': 'Feature: Other\n',
+      'features/target_2/DupSpec.feature': 'Feature: Main\n'
+    })
+
+    expect(
+      await resolvePath(workspace, 'DupSpec', [], false, {
+        stackTrace: 'at D:\\a\\repo\\other_features\\target_2\\DupSpec.feature:45'
+      })
+    ).toBe('other_features/target_2/DupSpec.feature')
+
+    expect(
+      await resolvePath(workspace, 'DupSpec', [], false, {
+        stackTrace: 'at features/target_2/DupSpec.feature:99'
+      })
+    ).toBe('features/target_2/DupSpec.feature')
+  })
+
+  it('disambiguates duplicate class files via package classname or scenario content when stack trace lacks a path', async () => {
+    const workspace = createWorkspace({
+      'mod1/src/test/java/com/example/alpha/SharedTest.java': 'package com.example.alpha; class SharedTest {}',
+      'mod2/src/test/java/com/example/beta/SharedTest.java': 'package com.example.beta; class SharedTest {}',
+      'features/a/ScenarioOnly.feature': 'Feature: A\n  Scenario: Alpha scenario\n',
+      'features/b/ScenarioOnly.feature': 'Feature: B\n  Scenario: Beta unique scenario\n'
+    })
+
+    expect(
+      await resolvePath(workspace, 'SharedTest', [], false, {
+        stackTrace: 'java.lang.AssertionError\n\tat com.example.beta.SharedTest.run(SharedTest.java:21)',
+        className: 'com.example.beta.SharedTest'
+      })
+    ).toBe('mod2/src/test/java/com/example/beta/SharedTest.java')
+
+    expect(
+      await resolvePath(workspace, 'ScenarioOnly', [], false, {
+        stackTrace: 'AssertionError: expected true to be false',
+        className: 'ScenarioOnly',
+        testName: 'Beta unique scenario'
+      })
+    ).toBe('features/b/ScenarioOnly.feature')
+  })
+})

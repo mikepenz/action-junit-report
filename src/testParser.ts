@@ -250,7 +250,148 @@ function safeParseInt(line: string | null): number | null {
  * Modification Copyright 2022 Mike Penz
  * https://github.com/mikepenz/action-junit-report/
  */
-const resolvePathCache = new Map<string, string>()
+export interface ResolvePathContext {
+  stackTrace?: string
+  className?: string
+  testName?: string
+}
+
+const resolvePathCache = new Map<string, string[]>()
+const candidateContentCache = new Map<string, string | null>()
+const MAX_DISAMBIGUATION_CANDIDATES = 20
+const MAX_DISAMBIGUATION_FILE_BYTES = 1_048_576
+const MAX_DISAMBIGUATION_TRACE_CHARS = 131_072
+
+function isPathBoundaryBefore(ch: string): boolean {
+  return !/[A-Za-z0-9_.-]/.test(ch)
+}
+
+function isPathBoundaryAfter(text: string, end: number): boolean {
+  if (end >= text.length) return true
+  const ch = text[end]
+  if (/[A-Za-z0-9_-]/.test(ch)) return false
+  if (ch === '.' && end + 1 < text.length && /[A-Za-z0-9]/.test(text[end + 1])) return false
+  return true
+}
+
+function containsPathSuffix(trace: string, suffix: string): boolean {
+  let from = 0
+  while (from <= trace.length - suffix.length) {
+    const idx = trace.indexOf(suffix, from)
+    if (idx < 0) return false
+    const okBefore = idx === 0 || isPathBoundaryBefore(trace[idx - 1])
+    const okAfter = isPathBoundaryAfter(trace, idx + suffix.length)
+    if (okBefore && okAfter) return true
+    from = idx + 1
+  }
+  return false
+}
+
+function readCandidateContent(fullPath: string): string | null {
+  if (candidateContentCache.has(fullPath)) {
+    return candidateContentCache.get(fullPath) ?? null
+  }
+  try {
+    const stat = fs.statSync(fullPath)
+    if (!stat.isFile() || stat.size > MAX_DISAMBIGUATION_FILE_BYTES) {
+      candidateContentCache.set(fullPath, null)
+      return null
+    }
+    const content = fs.readFileSync(fullPath, 'utf8')
+    candidateContentCache.set(fullPath, content)
+    return content
+  } catch {
+    candidateContentCache.set(fullPath, null)
+    return null
+  }
+}
+
+function selectBestCandidate(candidates: string[], searchRoot: string, context?: ResolvePathContext): string {
+  if (candidates.length <= 1 || !context) return candidates[0]
+  let pool = candidates
+
+  // 1. Prefer the candidate whose directory+file suffix appears in the failure output / stack trace.
+  if (context.stackTrace) {
+    const boundedTrace =
+      context.stackTrace.length > MAX_DISAMBIGUATION_TRACE_CHARS
+        ? `${context.stackTrace.slice(0, MAX_DISAMBIGUATION_TRACE_CHARS / 2)}\n${context.stackTrace.slice(-MAX_DISAMBIGUATION_TRACE_CHARS / 2)}`
+        : context.stackTrace
+    const trace = boundedTrace.includes('\\') ? boundedTrace.replace(/\\/g, '/') : boundedTrace
+    let bestScore = 0
+    let bestPool: string[] = []
+    for (const candidate of pool) {
+      const segments = candidate.replace(/\\/g, '/').split('/').filter(Boolean)
+      let matchedSegments = 0
+      for (let len = segments.length; len >= 2; len--) {
+        const suffix = segments.slice(segments.length - len).join('/')
+        if (containsPathSuffix(trace, suffix)) {
+          matchedSegments = len
+          break
+        }
+      }
+      if (matchedSegments > bestScore) {
+        bestScore = matchedSegments
+        bestPool = [candidate]
+      } else if (matchedSegments > 0 && matchedSegments === bestScore) {
+        bestPool.push(candidate)
+      }
+    }
+    if (bestPool.length === 1) return bestPool[0]
+    if (bestPool.length > 1) pool = bestPool
+  }
+
+  // 2. Match dotted or slash-delimited package/module segments from classname against candidate directories.
+  if (pool.length > 1 && context.className) {
+    const classSegments = context.className
+      .replace(/::/g, '/')
+      .replace(/\\/g, '/')
+      .replace(/\./g, '/')
+      .split('/')
+      .filter(Boolean)
+    if (classSegments.length >= 2) {
+      let bestScore = 0
+      let bestPool: string[] = []
+      for (const candidate of pool) {
+        const withoutExt = candidate.replace(/\\/g, '/').replace(/\.[^/.]+$/, '')
+        const candSegments = withoutExt.split('/').filter(Boolean)
+        let matched = 0
+        while (
+          matched < classSegments.length &&
+          matched < candSegments.length &&
+          candSegments[candSegments.length - 1 - matched] === classSegments[classSegments.length - 1 - matched]
+        ) {
+          matched++
+        }
+        if (matched >= 2) {
+          if (matched > bestScore) {
+            bestScore = matched
+            bestPool = [candidate]
+          } else if (matched === bestScore) {
+            bestPool.push(candidate)
+          }
+        }
+      }
+      if (bestPool.length === 1) return bestPool[0]
+      if (bestPool.length > 1) pool = bestPool
+    }
+  }
+
+  // 3. Fall back to checking which candidate file contains the testcase / scenario name.
+  if (pool.length > 1 && pool.length <= MAX_DISAMBIGUATION_CANDIDATES && context.testName) {
+    const contentMatches: string[] = []
+    for (const candidate of pool) {
+      const fullPath = pathHelper.resolve(searchRoot, candidate)
+      const content = readCandidateContent(fullPath)
+      if (content && content.includes(context.testName)) {
+        contentMatches.push(candidate)
+      }
+    }
+    if (contentMatches.length === 1) return contentMatches[0]
+    if (contentMatches.length > 1) pool = contentMatches
+  }
+
+  return pool[0]
+}
 
 /**
  * The source name originates from the (untrusted) report, and is embedded into a glob pattern.
@@ -348,19 +489,22 @@ export async function resolvePath(
   workspace: string,
   transformedFileName: string,
   excludeSources: string[],
-  followSymlink = false
+  followSymlink = false,
+  context?: ResolvePathContext
 ): Promise<string> {
   const fileName: string = removePrefix(transformedFileName, workspace)
-  const cachedPath = resolvePathCache.get(fileName)
-  if (cachedPath) {
-    return cachedPath
-  }
-
   let workspacePath: string
   if (workspace.length === 0 || workspace.endsWith('/')) {
     workspacePath = workspace
   } else {
     workspacePath = `${workspace}/`
+  }
+
+  const searchRoot = pathHelper.resolve(workspacePath || '.')
+  const cacheKey = `${workspacePath}\0${fileName}`
+  const cached = resolvePathCache.get(cacheKey)
+  if (cached) {
+    return selectBestCandidate(cached, searchRoot, context)
   }
 
   core.debug(`Resolving path for ${fileName} in ${workspacePath}`)
@@ -369,11 +513,11 @@ export async function resolvePath(
   const sourceName = normalizedFilename.replace(/^([^/.$]+)\$[^/.]*$/, '$1')
   if (!isSafeSourceName(sourceName)) {
     core.debug(`Refusing to resolve unsafe source name: ${JSON.stringify(sourceName)}`)
-    resolvePathCache.set(fileName, normalizedFilename)
+    resolvePathCache.set(cacheKey, [normalizedFilename])
     return normalizedFilename
   }
   const results = await findSourceCandidates(workspacePath, sourceName, followSymlink)
-  const searchRoot = pathHelper.resolve(workspacePath || '.')
+  const candidates: string[] = []
 
   for (const result of results) {
     const absolutePath = pathHelper.resolve(result)
@@ -383,15 +527,18 @@ export async function resolvePath(
 
     const found = excludeSources.find(v => absolutePath.includes(v))
     if (!found) {
-      const searchPath = pathHelper.resolve(workspacePath || '.')
-      const path = pathHelper.relative(searchPath, absolutePath)
-      core.debug(`Resolved path: ${path}`)
-      resolvePathCache.set(fileName, path)
-      return path
+      const path = pathHelper.relative(searchRoot, absolutePath)
+      candidates.push(path)
     }
   }
-  resolvePathCache.set(fileName, normalizedFilename)
-  return normalizedFilename
+  if (candidates.length === 0) {
+    resolvePathCache.set(cacheKey, [normalizedFilename])
+    return normalizedFilename
+  }
+  resolvePathCache.set(cacheKey, candidates)
+  const resolved = selectBestCandidate(candidates, searchRoot, context)
+  core.debug(`Resolved path: ${resolved}`)
+  return resolved
 }
 
 // The references the parser resolves for sure. A report with an unknown one is malformed
@@ -913,7 +1060,11 @@ async function createTestCaseAnnotation(
     } else if (githubWorkspacePath && fs.existsSync(`${githubWorkspacePath}${transformedFileName}`)) {
       resolvedPath = `${githubWorkspacePath}${transformedFileName}`
     } else {
-      resolvedPath = await resolvePath(githubWorkspacePath || '', transformedFileName, excludeSources, followSymlink)
+      resolvedPath = await resolvePath(githubWorkspacePath || '', transformedFileName, excludeSources, followSymlink, {
+        stackTrace,
+        className: resolveClassname,
+        testName: testcase._attributes.name
+      })
     }
   }
 
