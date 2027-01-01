@@ -2902,3 +2902,204 @@ describe('flaky failure reporting (annotate_flaky)', () => {
     expect(failures[0].message).toBe('third error')
   })
 })
+
+describe('resolvePath duplicate file disambiguation (#1324)', () => {
+  const workspaces: string[] = []
+  const createWorkspace = (files: Record<string, string>): string => {
+    const workspace = fs.mkdtempSync(pathHelper.join(os.tmpdir(), 'resolve-dup-')) + '/'
+    workspaces.push(workspace)
+    for (const [file, content] of Object.entries(files)) {
+      const fullPath = pathHelper.join(workspace, file)
+      fs.mkdirSync(pathHelper.dirname(fullPath), {recursive: true})
+      fs.writeFileSync(fullPath, content)
+    }
+    return workspace
+  }
+
+  afterAll(() => workspaces.forEach(workspace => fs.rmSync(workspace, {recursive: true, force: true})))
+
+  it('resolves duplicate feature files across target folders from failure stack trace without cache poisoning', async () => {
+    const workspace = createWorkspace({
+      'features/target_1/Test1.feature': 'Feature: Target 1\n  Scenario: Test1.1 First Target\n    Given step a\n',
+      'features/target_2/Test1.feature': 'Feature: Target 2\n  Scenario: Test1.11 Title Goes Here\n    Given step b\n'
+    })
+    const reportPath = pathHelper.join(workspace, 'report.xml')
+    fs.writeFileSync(
+      reportPath,
+      `<testsuite name="cucumber" tests="2" failures="2">
+        <testcase classname="Test1" name="Test1.1 First Target" time="1.2">
+          <failure message="failed Test1.1 First Target" type="failed"><![CDATA[ Scenario: Test1.1 First Target Given
+    features/target_1/Test1.feature:14:in \`step a' ]]></failure>
+        </testcase>
+        <testcase classname="Test1" name="Test1.11 Title Goes Here" time="9.18">
+          <failure message="failed Test1.11 Title Goes Here" type="failed"><![CDATA[ Scenario: Test1.11 Title Goes Here Given
+    features/target_2/Test1.feature:278:in \`step name' ]]></failure>
+        </testcase>
+      </testsuite>`
+    )
+
+    const prevWorkspace = process.env['GITHUB_WORKSPACE']
+    process.env['GITHUB_WORKSPACE'] = workspace.slice(0, -1)
+    try {
+      const result = await parseFile(reportPath)
+      expect(result).toBeDefined()
+      expect(result!.globalAnnotations.map(a => ({path: a.path, start_line: a.start_line}))).toStrictEqual([
+        {path: 'features/target_1/Test1.feature', start_line: 14},
+        {path: 'features/target_2/Test1.feature', start_line: 278}
+      ])
+    } finally {
+      if (prevWorkspace === undefined) delete process.env['GITHUB_WORKSPACE']
+      else process.env['GITHUB_WORKSPACE'] = prevWorkspace
+    }
+  })
+
+  it('takes the path and the line from the same location', async () => {
+    const workspace = createWorkspace({'features/one/Two.feature': '', 'features/two/Two.feature': ''})
+    const prevWorkspace = process.env['GITHUB_WORKSPACE']
+    process.env['GITHUB_WORKSPACE'] = workspace.slice(0, -1)
+    try {
+      // both orders, so the result can not come from the order of the files
+      for (const [first, last] of [
+        ['one', 'two'],
+        ['two', 'one']
+      ]) {
+        const reportPath = pathHelper.join(workspace, `${last}.xml`)
+        fs.writeFileSync(
+          reportPath,
+          `<testsuite name="s" tests="1" failures="1"><testcase classname="Two" name="t">
+            <failure message="m">at features/${first}/Two.feature:14
+at features/${last}/Two.feature:278</failure></testcase></testsuite>`
+        )
+        const result = await parseFile(reportPath)
+        expect(result!.globalAnnotations.map(a => `${a.path}:${a.start_line}`)).toStrictEqual([
+          `features/${last}/Two.feature:278`
+        ])
+      }
+    } finally {
+      if (prevWorkspace === undefined) delete process.env['GITHUB_WORKSPACE']
+      else process.env['GITHUB_WORKSPACE'] = prevWorkspace
+    }
+  })
+
+  it('compares whole path segments of the output and the files', async () => {
+    const workspace = createWorkspace({
+      'other_features/target_2/Dup.feature': '',
+      'features/target_2/Dup.feature': '',
+      'app/features/target_1/Dup.feature': '',
+      'lib/src/Dup.java': '',
+      'src/Dup.java': ''
+    })
+    const resolve = async (output: string): Promise<string> => resolvePath(workspace, 'Dup', [], false, {output})
+
+    expect(await resolve('at D:\\a\\repo\\other_features\\target_2\\Dup.feature:45')).toBe(
+      'other_features/target_2/Dup.feature'
+    )
+    expect(await resolve('(/home/runner/work/r/r/features/target_2/Dup.feature:9)')).toBe(
+      'features/target_2/Dup.feature'
+    )
+    // relative to a subdirectory
+    expect(await resolve('at features/target_1/Dup.feature:3')).toBe('app/features/target_1/Dup.feature')
+    // a path named as a whole wins over the end of a longer one
+    expect(await resolve('at src/Dup.java:3')).toBe('src/Dup.java')
+    expect(await resolve('at lib/src/Dup.java:3')).toBe('lib/src/Dup.java')
+  })
+
+  it('uses the package of the classname if the output names no directory', async () => {
+    const workspace = createWorkspace({
+      'mod1/src/test/java/com/example/alpha/SharedTest.java': '',
+      'mod2/src/test/java/com/example/beta/SharedTest.java': ''
+    })
+    for (const name of ['alpha', 'beta']) {
+      expect(
+        await resolvePath(workspace, 'SharedTest', [], false, {
+          output: 'at SharedTest.java:21',
+          className: `com.example.${name}.SharedTest$Nested`
+        })
+      ).toBe(`mod${name === 'alpha' ? 1 : 2}/src/test/java/com/example/${name}/SharedTest.java`)
+    }
+  })
+
+  it('keeps folders apart that only differ before a space', async () => {
+    const workspace = createWorkspace({'my tests/x/Spaced.py': '', 'your tests/x/Spaced.py': ''})
+    for (const dir of ['my tests/x', 'your tests/x']) {
+      const pos = await resolveFileAndLine(null, null, 'Spaced', `Traceback:\n  at ${dir}/Spaced.py:3`)
+      expect(await resolvePath(workspace, 'Spaced', [], false, {output: pos.location})).toBe(`${dir}/Spaced.py`)
+    }
+  })
+
+  it('finds the path of a Python traceback, which has no `path:line`', async () => {
+    const workspace = createWorkspace({'one/Trace.py': '', 'two/Trace.py': ''})
+    for (const dir of ['one', 'two']) {
+      const output = `File "/home/runner/work/r/r/${dir}/Trace.py", line 3, in test`
+      expect(await resolvePath(workspace, 'Trace', [], false, {output})).toBe(`${dir}/Trace.py`)
+    }
+  })
+
+  it('only picks files of the workspace that are not excluded, whatever the report says', async () => {
+    const workspace = createWorkspace({'build/x/Safe.py': '', 'src/Safe.py': ''})
+    for (const output of ['at build/x/Safe.py:1', 'at ../../etc/Safe.py:1', 'at /etc/Safe.py:1', '*?[]{} Safe.py:1']) {
+      expect(await resolvePath(workspace, 'Safe', ['/build/'], false, {output, className: '../../Safe'})).toBe(
+        'src/Safe.py'
+      )
+    }
+  })
+
+  it('never picks a compiled class over a source', async () => {
+    const workspace = createWorkspace({
+      'src/test/kotlin/Flat.kt': '',
+      'target/test-classes/com/example/Flat.class': ''
+    })
+    // with and without the output naming the source
+    for (const output of ['at com.example.Flat.bar(Flat.kt:12)', 'expected true']) {
+      expect(await resolvePath(workspace, 'Flat', [], false, {output, className: 'com.example.Flat'})).toBe(
+        'src/test/kotlin/Flat.kt'
+      )
+    }
+  })
+
+  it('takes what the output names over the package of the classname', async () => {
+    const workspace = createWorkspace({
+      'src/test/kotlin/Named.kt': '',
+      'src/test/resources/com/example/Named.json': '',
+      'src/a/b/c/Override.py': '',
+      'x/sub/Override.py': ''
+    })
+    expect(
+      await resolvePath(workspace, 'Named', [], false, {
+        output: 'at com.example.Named.bar(Named.kt:12)',
+        className: 'com.example.Named'
+      })
+    ).toBe('src/test/kotlin/Named.kt')
+    expect(
+      await resolvePath(workspace, 'Override', [], false, {output: 'at sub/Override.py:3', className: 'a.b.c.Override'})
+    ).toBe('x/sub/Override.py')
+  })
+
+  it('does not match the folders of the checkout against the files', async () => {
+    const root = createWorkspace({'app/tests/Rooted.py': '', 'app/app/tests/Rooted.py': ''})
+    const workspace = `${root}app/`
+    for (const dir of ['tests', 'app/tests']) {
+      const output = `at ${workspace}${dir}/Rooted.py:3`
+      expect(await resolvePath(workspace, 'Rooted', [], false, {output})).toBe(`${dir}/Rooted.py`)
+    }
+  })
+
+  it('does not take a file whose name only starts like the named one', async () => {
+    const workspace = createWorkspace({'src/Ext.c': '', 'src/Ext.cpp': '', 'src/Ext.ts': '', 'src/Ext.tsx': ''})
+    for (const file of ['src/Ext.c', 'src/Ext.cpp', 'src/Ext.ts', 'src/Ext.tsx']) {
+      for (const output of [`at ${file}:12`, `at ${file}(12,3)`, `File "${file}", line 12`]) {
+        expect(await resolvePath(workspace, 'Ext', [], false, {output})).toBe(file)
+      }
+    }
+  })
+
+  it('stays fast with many files of one name and a long output', async () => {
+    const workspace = createWorkspace(
+      Object.fromEntries(Array.from({length: 200}, (_, i) => [`m${i}/src/a/b/c/Many.py`, '']))
+    )
+    const output = 'x/y '.repeat(25000)
+    for (let i = 0; i < 300; i++) {
+      await resolvePath(workspace, 'Many', [], false, {output, className: 'Many'})
+    }
+  }, 20000)
+})

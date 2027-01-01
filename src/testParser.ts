@@ -107,6 +107,8 @@ export interface Annotation {
 export interface Position {
   fileName: string
   line: number
+  /** The line of the failure output the line number was taken from, up to that number */
+  location?: string
 }
 
 export interface Transformer {
@@ -226,7 +228,11 @@ export async function resolveFileAndLine(
 
     core.debug(`Resolved file ${fileName} and line ${line}`)
 
-    return {fileName, line: safeParseInt(line) || -1}
+    // the whole line of the output, as a path with a space in it is only matched from its last space on
+    const end = output.lastIndexOf(lastItem) + lastItem.length
+    const location = output.slice(output.lastIndexOf('\n', end - 1) + 1, end)
+
+    return {fileName, line: safeParseInt(line) || -1, location}
   } catch (error: unknown) {
     core.warning(`⚠️ Failed to resolve file (${file}) and/or line (${line}) for ${className} (${error})`)
     return {fileName, line: safeParseInt(line) || -1}
@@ -250,7 +256,7 @@ function safeParseInt(line: string | null): number | null {
  * Modification Copyright 2022 Mike Penz
  * https://github.com/mikepenz/action-junit-report/
  */
-const resolvePathCache = new Map<string, string>()
+const resolvePathCache = new Map<string, string[]>()
 
 /**
  * The source name originates from the (untrusted) report, and is embedded into a glob pattern.
@@ -335,6 +341,47 @@ async function findSourceCandidates(
   return glob(`${workspacePath}**/${escapeGlob(sourceName)}.*`, {follow: followSymlink})
 }
 
+/** Only the end of a longer output or classname is searched for paths, which bounds the time per failure */
+const MAX_HINT_LENGTH = 16_384
+
+/**
+ * Several files can share a name. Picks the one of which the failure output names the most trailing path segments. The
+ * package of the classname decides between equals, and the first one wins if those are equal too.
+ * Only paths are compared, source files are never read.
+ */
+function closestCandidate(candidates: string[], workspace: string, output: string, className: string): string {
+  if (candidates.length === 1) return candidates[0]
+  // `/` around every path and for every delimiter, so a segment is only matched as a whole
+  const toPath = (text: string): string => `/${text.slice(-MAX_HINT_LENGTH)}/`.replace(/[\\/\s("'[\]),:]+/g, '/')
+  const classPath = className.replace(/\$.*/, '').replace(/\.|::/g, '/')
+  // an absolute path names the file below the workspace, not the folders of the checkout
+  const trace = toPath(output).split(toPath(workspace)).join('/')
+  // a compiled class is never the source of a failure
+  const sources = candidates.filter(candidate => !candidate.endsWith('.class'))
+  let best = sources[0] ?? candidates[0]
+  let bestTraced = 0
+  let bestPackaged = 0
+  for (const candidate of sources) {
+    const segments = toPath(candidate).split('/').slice(1, -1)
+    // from the shortest suffix on, as a longer one can only be mentioned if the shorter one is
+    const named = (text: string): number => {
+      let length = 0
+      while (length < segments.length && text.includes(`/${segments.slice(-length - 1).join('/')}/`)) length++
+      return length
+    }
+    let traced = named(trace)
+    if (traced > 1 && traced === segments.length) traced += 0.5
+    // what the output names counts first, the package only decides between equals
+    const packaged = named(toPath(classPath + pathHelper.extname(candidate)))
+    if (traced > bestTraced || (traced === bestTraced && packaged > bestPackaged)) {
+      best = candidate
+      bestTraced = traced
+      bestPackaged = packaged
+    }
+  }
+  return best
+}
+
 /**
  * Resolves the path of a given file, optionally following symbolic links.
  *
@@ -348,14 +395,25 @@ export async function resolvePath(
   workspace: string,
   transformedFileName: string,
   excludeSources: string[],
-  followSymlink = false
+  followSymlink = false,
+  hints: {output?: string; className?: string} = {}
 ): Promise<string> {
   const fileName: string = removePrefix(transformedFileName, workspace)
-  const cachedPath = resolvePathCache.get(fileName)
-  if (cachedPath) {
-    return cachedPath
+  let candidates = resolvePathCache.get(fileName)
+  if (!candidates) {
+    candidates = await findPaths(workspace, fileName, excludeSources, followSymlink)
+    resolvePathCache.set(fileName, candidates)
   }
+  return closestCandidate(candidates, workspace, hints.output ?? '', hints.className ?? '')
+}
 
+/** The paths of the workspace files of this name, or the name itself if there is none */
+async function findPaths(
+  workspace: string,
+  fileName: string,
+  excludeSources: string[],
+  followSymlink: boolean
+): Promise<string[]> {
   let workspacePath: string
   if (workspace.length === 0 || workspace.endsWith('/')) {
     workspacePath = workspace
@@ -369,12 +427,12 @@ export async function resolvePath(
   const sourceName = normalizedFilename.replace(/^([^/.$]+)\$[^/.]*$/, '$1')
   if (!isSafeSourceName(sourceName)) {
     core.debug(`Refusing to resolve unsafe source name: ${JSON.stringify(sourceName)}`)
-    resolvePathCache.set(fileName, normalizedFilename)
-    return normalizedFilename
+    return [normalizedFilename]
   }
   const results = await findSourceCandidates(workspacePath, sourceName, followSymlink)
   const searchRoot = pathHelper.resolve(workspacePath || '.')
 
+  const paths: string[] = []
   for (const result of results) {
     const absolutePath = pathHelper.resolve(result)
     // never resolve to files outside of the workspace
@@ -386,12 +444,10 @@ export async function resolvePath(
       const searchPath = pathHelper.resolve(workspacePath || '.')
       const path = pathHelper.relative(searchPath, absolutePath)
       core.debug(`Resolved path: ${path}`)
-      resolvePathCache.set(fileName, path)
-      return path
+      paths.push(path)
     }
   }
-  resolvePathCache.set(fileName, normalizedFilename)
-  return normalizedFilename
+  return paths.length ? paths : [normalizedFilename]
 }
 
 // The references the parser resolves for sure. A report with an unknown one is malformed
@@ -913,7 +969,11 @@ async function createTestCaseAnnotation(
     } else if (githubWorkspacePath && fs.existsSync(`${githubWorkspacePath}${transformedFileName}`)) {
       resolvedPath = `${githubWorkspacePath}${transformedFileName}`
     } else {
-      resolvedPath = await resolvePath(githubWorkspacePath || '', transformedFileName, excludeSources, followSymlink)
+      resolvedPath = await resolvePath(githubWorkspacePath || '', transformedFileName, excludeSources, followSymlink, {
+        // the file the line is from, if the output names one, as it may name several
+        output: pos.location ?? stackTrace,
+        className: resolveClassname
+      })
     }
   }
 

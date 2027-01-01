@@ -401,6 +401,6 @@ describe('resolveFileAndLine regex', () => {
       'pkg.MyTest',
       'at x\n at src/MyTest.java:12\n at src/MyTest.java:34 foo'
     )
-    expect(pos).toStrictEqual({fileName: 'MyTest', line: 34})
+    expect(pos).toStrictEqual({fileName: 'MyTest', line: 34, location: ' at src/MyTest.java:34'})
   })
 })

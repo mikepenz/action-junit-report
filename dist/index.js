@@ -65461,7 +65461,10 @@ async function resolveFileAndLine(file, line, className, output) {
             }
         }
         core_debug(`Resolved file ${fileName} and line ${line}`);
-        return { fileName, line: safeParseInt(line) || -1 };
+        // the whole line of the output, as a path with a space in it is only matched from its last space on
+        const end = output.lastIndexOf(lastItem) + lastItem.length;
+        const location = output.slice(output.lastIndexOf('\n', end - 1) + 1, end);
+        return { fileName, line: safeParseInt(line) || -1, location };
     }
     catch (error) {
         warning(`⚠️ Failed to resolve file (${file}) and/or line (${line}) for ${className} (${error})`);
@@ -65556,6 +65559,48 @@ async function findSourceCandidates(workspacePath, sourceName, followSymlink) {
     }
     return glob(`${workspacePath}**/${escapeGlob(sourceName)}.*`, { follow: followSymlink });
 }
+/** Only the end of a longer output or classname is searched for paths, which bounds the time per failure */
+const MAX_HINT_LENGTH = 16_384;
+/**
+ * Several files can share a name. Picks the one of which the failure output names the most trailing path segments. The
+ * package of the classname decides between equals, and the first one wins if those are equal too.
+ * Only paths are compared, source files are never read.
+ */
+function closestCandidate(candidates, workspace, output, className) {
+    if (candidates.length === 1)
+        return candidates[0];
+    // `/` around every path and for every delimiter, so a segment is only matched as a whole
+    const toPath = (text) => `/${text.slice(-MAX_HINT_LENGTH)}/`.replace(/[\\/\s("'[\]),:]+/g, '/');
+    const classPath = className.replace(/\$.*/, '').replace(/\.|::/g, '/');
+    // an absolute path names the file below the workspace, not the folders of the checkout
+    const trace = toPath(output).split(toPath(workspace)).join('/');
+    // a compiled class is never the source of a failure
+    const sources = candidates.filter(candidate => !candidate.endsWith('.class'));
+    let best = sources[0] ?? candidates[0];
+    let bestTraced = 0;
+    let bestPackaged = 0;
+    for (const candidate of sources) {
+        const segments = toPath(candidate).split('/').slice(1, -1);
+        // from the shortest suffix on, as a longer one can only be mentioned if the shorter one is
+        const named = (text) => {
+            let length = 0;
+            while (length < segments.length && text.includes(`/${segments.slice(-length - 1).join('/')}/`))
+                length++;
+            return length;
+        };
+        let traced = named(trace);
+        if (traced > 1 && traced === segments.length)
+            traced += 0.5;
+        // what the output names counts first, the package only decides between equals
+        const packaged = named(toPath(classPath + __WEBPACK_EXTERNAL_MODULE_path_extname__(candidate)));
+        if (traced > bestTraced || (traced === bestTraced && packaged > bestPackaged)) {
+            best = candidate;
+            bestTraced = traced;
+            bestPackaged = packaged;
+        }
+    }
+    return best;
+}
 /**
  * Resolves the path of a given file, optionally following symbolic links.
  *
@@ -65565,12 +65610,17 @@ async function findSourceCandidates(workspacePath, sourceName, followSymlink) {
  * @param {boolean} [followSymlink=false] - Whether to follow symbolic links.
  * @returns {Promise<string>} - The resolved file path.
  */
-async function resolvePath(workspace, transformedFileName, excludeSources, followSymlink = false) {
+async function resolvePath(workspace, transformedFileName, excludeSources, followSymlink = false, hints = {}) {
     const fileName = removePrefix(transformedFileName, workspace);
-    const cachedPath = resolvePathCache.get(fileName);
-    if (cachedPath) {
-        return cachedPath;
+    let candidates = resolvePathCache.get(fileName);
+    if (!candidates) {
+        candidates = await findPaths(workspace, fileName, excludeSources, followSymlink);
+        resolvePathCache.set(fileName, candidates);
     }
+    return closestCandidate(candidates, workspace, hints.output ?? '', hints.className ?? '');
+}
+/** The paths of the workspace files of this name, or the name itself if there is none */
+async function findPaths(workspace, fileName, excludeSources, followSymlink) {
     let workspacePath;
     if (workspace.length === 0 || workspace.endsWith('/')) {
         workspacePath = workspace;
@@ -65584,11 +65634,11 @@ async function resolvePath(workspace, transformedFileName, excludeSources, follo
     const sourceName = normalizedFilename.replace(/^([^/.$]+)\$[^/.]*$/, '$1');
     if (!isSafeSourceName(sourceName)) {
         core_debug(`Refusing to resolve unsafe source name: ${JSON.stringify(sourceName)}`);
-        resolvePathCache.set(fileName, normalizedFilename);
-        return normalizedFilename;
+        return [normalizedFilename];
     }
     const results = await findSourceCandidates(workspacePath, sourceName, followSymlink);
     const searchRoot = __WEBPACK_EXTERNAL_MODULE_path_resolve__(workspacePath || '.');
+    const paths = [];
     for (const result of results) {
         const absolutePath = __WEBPACK_EXTERNAL_MODULE_path_resolve__(result);
         // never resolve to files outside of the workspace
@@ -65600,12 +65650,10 @@ async function resolvePath(workspace, transformedFileName, excludeSources, follo
             const searchPath = __WEBPACK_EXTERNAL_MODULE_path_resolve__(workspacePath || '.');
             const path = __WEBPACK_EXTERNAL_MODULE_path_relative__(searchPath, absolutePath);
             core_debug(`Resolved path: ${path}`);
-            resolvePathCache.set(fileName, path);
-            return path;
+            paths.push(path);
         }
     }
-    resolvePathCache.set(fileName, normalizedFilename);
-    return normalizedFilename;
+    return paths.length ? paths : [normalizedFilename];
 }
 // The references the parser resolves for sure. A report with an unknown one is malformed
 const REFERENCE = '&(?:amp|lt|gt|quot|apos|#(?:9|10|13|3[2-9]|[4-9]\\d|[1-9]\\d{2,3}));';
@@ -65960,7 +66008,11 @@ async function createTestCaseAnnotation(testcase, issue, failureIndex, totalFail
             resolvedPath = `${githubWorkspacePath}${transformedFileName}`;
         }
         else {
-            resolvedPath = await resolvePath(githubWorkspacePath || '', transformedFileName, excludeSources, followSymlink);
+            resolvedPath = await resolvePath(githubWorkspacePath || '', transformedFileName, excludeSources, followSymlink, {
+                // the file the line is from, if the output names one, as it may name several
+                output: pos.location ?? stackTrace,
+                className: resolveClassname
+            });
         }
     }
     core_debug(`Path prior to stripping: ${resolvedPath}`);
