@@ -65461,7 +65461,10 @@ async function resolveFileAndLine(file, line, className, output) {
             }
         }
         core_debug(`Resolved file ${fileName} and line ${line}`);
-        return { fileName, line: safeParseInt(line) || -1, location: lastItem };
+        // the whole line of the output, as a path with a space in it is only matched from its last space on
+        const end = output.lastIndexOf(lastItem) + lastItem.length;
+        const location = output.slice(output.lastIndexOf('\n', end - 1) + 1, end);
+        return { fileName, line: safeParseInt(line) || -1, location };
     }
     catch (error) {
         warning(`⚠️ Failed to resolve file (${file}) and/or line (${line}) for ${className} (${error})`);
@@ -65556,6 +65559,8 @@ async function findSourceCandidates(workspacePath, sourceName, followSymlink) {
     }
     return glob(`${workspacePath}**/${escapeGlob(sourceName)}.*`, { follow: followSymlink });
 }
+/** Only the end of a longer output or classname is searched for paths, which bounds the time per failure */
+const MAX_HINT_LENGTH = 16_384;
 /**
  * Several files can share a name. Picks the one of which the failure output, or the package of the classname, names the
  * most trailing path segments, and the first one if they are equal.
@@ -65565,16 +65570,23 @@ function closestCandidate(candidates, output, className) {
     if (candidates.length === 1)
         return candidates[0];
     // `/` before every path, so a segment is only matched as a whole
-    const toPath = (text) => `/${text.replace(/[\\\s("'[]+/g, '/')}`;
+    const toPath = (text) => `/${text.slice(-MAX_HINT_LENGTH).replace(/[\\\s("'[]+/g, '/')}`;
     const packagePath = toPath(className.replace(/\$.*/, '').replace(/\.|::/g, '/'));
     const trace = toPath(output);
     let best = candidates[0];
     let bestScore = 0;
     for (const candidate of candidates) {
         const segments = toPath(candidate).split('/').slice(1);
-        const mentioned = `${trace}\n${packagePath}${__WEBPACK_EXTERNAL_MODULE_path_extname__(candidate)}`;
-        const start = segments.findIndex((_, i) => mentioned.includes(`/${segments.slice(i).join('/')}`));
-        const score = start < 0 ? 0 : segments.length - start + (start === 0 ? 0.5 : 0);
+        const packageFile = packagePath + __WEBPACK_EXTERNAL_MODULE_path_extname__(candidate);
+        // from the shortest suffix on, as a longer one can only be mentioned if the shorter one is
+        let length = 0;
+        while (length < segments.length) {
+            const suffix = `/${segments.slice(-length - 1).join('/')}`;
+            if (!trace.includes(suffix) && !packageFile.includes(suffix))
+                break;
+            length++;
+        }
+        const score = length === segments.length ? length + 0.5 : length;
         if (score > bestScore) {
             best = candidate;
             bestScore = score;

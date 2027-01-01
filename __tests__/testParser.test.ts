@@ -3018,4 +3018,39 @@ at features/${last}/Two.feature:278</failure></testcase></testsuite>`
       ).toBe(`mod${name === 'alpha' ? 1 : 2}/src/test/java/com/example/${name}/SharedTest.java`)
     }
   })
+
+  it('keeps folders apart that only differ before a space', async () => {
+    const workspace = createWorkspace({'my tests/x/Spaced.py': '', 'your tests/x/Spaced.py': ''})
+    for (const dir of ['my tests/x', 'your tests/x']) {
+      const pos = await resolveFileAndLine(null, null, 'Spaced', `Traceback:\n  at ${dir}/Spaced.py:3`)
+      expect(await resolvePath(workspace, 'Spaced', [], false, {output: pos.location})).toBe(`${dir}/Spaced.py`)
+    }
+  })
+
+  it('finds the path of a Python traceback, which has no `path:line`', async () => {
+    const workspace = createWorkspace({'one/Trace.py': '', 'two/Trace.py': ''})
+    for (const dir of ['one', 'two']) {
+      const output = `File "/home/runner/work/r/r/${dir}/Trace.py", line 3, in test`
+      expect(await resolvePath(workspace, 'Trace', [], false, {output})).toBe(`${dir}/Trace.py`)
+    }
+  })
+
+  it('only picks files of the workspace that are not excluded, whatever the report says', async () => {
+    const workspace = createWorkspace({'build/x/Safe.py': '', 'src/Safe.py': ''})
+    for (const output of ['at build/x/Safe.py:1', 'at ../../etc/Safe.py:1', 'at /etc/Safe.py:1', '*?[]{} Safe.py:1']) {
+      expect(await resolvePath(workspace, 'Safe', ['/build/'], false, {output, className: '../../Safe'})).toBe(
+        'src/Safe.py'
+      )
+    }
+  })
+
+  it('stays fast with many files of one name and a long output', async () => {
+    const workspace = createWorkspace(
+      Object.fromEntries(Array.from({length: 200}, (_, i) => [`m${i}/src/a/b/c/Many.py`, '']))
+    )
+    const output = 'x/y '.repeat(25000)
+    for (let i = 0; i < 300; i++) {
+      await resolvePath(workspace, 'Many', [], false, {output, className: 'Many'})
+    }
+  }, 20000)
 })
