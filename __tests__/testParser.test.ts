@@ -2953,46 +2953,69 @@ describe('resolvePath duplicate file disambiguation (#1324)', () => {
     }
   })
 
-  it('respects path boundaries and Windows separators when disambiguating stack traces', async () => {
-    const workspace = createWorkspace({
-      'other_features/target_2/DupSpec.feature': 'Feature: Other\n',
-      'features/target_2/DupSpec.feature': 'Feature: Main\n'
-    })
-
-    expect(
-      await resolvePath(workspace, 'DupSpec', [], false, {
-        stackTrace: 'at D:\\a\\repo\\other_features\\target_2\\DupSpec.feature:45'
-      })
-    ).toBe('other_features/target_2/DupSpec.feature')
-
-    expect(
-      await resolvePath(workspace, 'DupSpec', [], false, {
-        stackTrace: 'at features/target_2/DupSpec.feature:99'
-      })
-    ).toBe('features/target_2/DupSpec.feature')
+  it('takes the path and the line from the same location', async () => {
+    const workspace = createWorkspace({'features/one/Two.feature': '', 'features/two/Two.feature': ''})
+    const prevWorkspace = process.env['GITHUB_WORKSPACE']
+    process.env['GITHUB_WORKSPACE'] = workspace.slice(0, -1)
+    try {
+      // both orders, so the result can not come from the order of the files
+      for (const [first, last] of [
+        ['one', 'two'],
+        ['two', 'one']
+      ]) {
+        const reportPath = pathHelper.join(workspace, `${last}.xml`)
+        fs.writeFileSync(
+          reportPath,
+          `<testsuite name="s" tests="1" failures="1"><testcase classname="Two" name="t">
+            <failure message="m">at features/${first}/Two.feature:14
+at features/${last}/Two.feature:278</failure></testcase></testsuite>`
+        )
+        const result = await parseFile(reportPath)
+        expect(result!.globalAnnotations.map(a => `${a.path}:${a.start_line}`)).toStrictEqual([
+          `features/${last}/Two.feature:278`
+        ])
+      }
+    } finally {
+      if (prevWorkspace === undefined) delete process.env['GITHUB_WORKSPACE']
+      else process.env['GITHUB_WORKSPACE'] = prevWorkspace
+    }
   })
 
-  it('disambiguates duplicate class files via package classname or scenario content when stack trace lacks a path', async () => {
+  it('compares whole path segments of the output and the files', async () => {
     const workspace = createWorkspace({
-      'mod1/src/test/java/com/example/alpha/SharedTest.java': 'package com.example.alpha; class SharedTest {}',
-      'mod2/src/test/java/com/example/beta/SharedTest.java': 'package com.example.beta; class SharedTest {}',
-      'features/a/ScenarioOnly.feature': 'Feature: A\n  Scenario: Alpha scenario\n',
-      'features/b/ScenarioOnly.feature': 'Feature: B\n  Scenario: Beta unique scenario\n'
+      'other_features/target_2/Dup.feature': '',
+      'features/target_2/Dup.feature': '',
+      'app/features/target_1/Dup.feature': '',
+      'lib/src/Dup.java': '',
+      'src/Dup.java': ''
     })
+    const resolve = async (output: string): Promise<string> => resolvePath(workspace, 'Dup', [], false, {output})
 
-    expect(
-      await resolvePath(workspace, 'SharedTest', [], false, {
-        stackTrace: 'java.lang.AssertionError\n\tat com.example.beta.SharedTest.run(SharedTest.java:21)',
-        className: 'com.example.beta.SharedTest'
-      })
-    ).toBe('mod2/src/test/java/com/example/beta/SharedTest.java')
+    expect(await resolve('at D:\\a\\repo\\other_features\\target_2\\Dup.feature:45')).toBe(
+      'other_features/target_2/Dup.feature'
+    )
+    expect(await resolve('(/home/runner/work/r/r/features/target_2/Dup.feature:9)')).toBe(
+      'features/target_2/Dup.feature'
+    )
+    // relative to a subdirectory
+    expect(await resolve('at features/target_1/Dup.feature:3')).toBe('app/features/target_1/Dup.feature')
+    // a path named as a whole wins over the end of a longer one
+    expect(await resolve('at src/Dup.java:3')).toBe('src/Dup.java')
+    expect(await resolve('at lib/src/Dup.java:3')).toBe('lib/src/Dup.java')
+  })
 
-    expect(
-      await resolvePath(workspace, 'ScenarioOnly', [], false, {
-        stackTrace: 'AssertionError: expected true to be false',
-        className: 'ScenarioOnly',
-        testName: 'Beta unique scenario'
-      })
-    ).toBe('features/b/ScenarioOnly.feature')
+  it('uses the package of the classname if the output names no directory', async () => {
+    const workspace = createWorkspace({
+      'mod1/src/test/java/com/example/alpha/SharedTest.java': '',
+      'mod2/src/test/java/com/example/beta/SharedTest.java': ''
+    })
+    for (const name of ['alpha', 'beta']) {
+      expect(
+        await resolvePath(workspace, 'SharedTest', [], false, {
+          output: 'at SharedTest.java:21',
+          className: `com.example.${name}.SharedTest$Nested`
+        })
+      ).toBe(`mod${name === 'alpha' ? 1 : 2}/src/test/java/com/example/${name}/SharedTest.java`)
+    }
   })
 })
