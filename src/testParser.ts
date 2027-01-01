@@ -4,6 +4,7 @@ import * as fs from 'fs'
 import * as parser from 'xml-js'
 import * as pathHelper from 'path'
 import {applyTransformer, logInfo, removePrefix} from './utils.js'
+import {findIgnored} from './gitIgnore.js'
 
 export type DecimalSeparator = '.' | ','
 
@@ -256,7 +257,13 @@ function safeParseInt(line: string | null): number | null {
  * Modification Copyright 2022 Mike Penz
  * https://github.com/mikepenz/action-junit-report/
  */
-const resolvePathCache = new Map<string, string[]>()
+/** The workspace files of one name, and those of them which are ignored by git */
+interface Candidates {
+  paths: string[]
+  ignored: Set<string>
+}
+
+const resolvePathCache = new Map<string, Candidates>()
 
 /**
  * The source name originates from the (untrusted) report, and is embedded into a glob pattern.
@@ -345,21 +352,23 @@ async function findSourceCandidates(
 const MAX_HINT_LENGTH = 16_384
 
 /**
- * Several files can share a name. Picks the one of which the failure output names the most trailing path segments. The
- * package of the classname decides between equals, and the first one wins if those are equal too.
+ * Several files can share a name. Picks the one of which the failure output names the most trailing path segments.
+ * Between equals, a file which is not ignored wins over an ignored one, then the package of the classname decides, and
+ * the first one wins if those are equal too.
  * Only paths are compared, source files are never read.
  */
-function closestCandidate(candidates: string[], workspace: string, output: string, className: string): string {
-  if (candidates.length === 1) return candidates[0]
+function closestCandidate({paths, ignored}: Candidates, workspace: string, output: string, className: string): string {
+  if (paths.length === 1) return paths[0]
   // `/` around every path and for every delimiter, so a segment is only matched as a whole
   const toPath = (text: string): string => `/${text.slice(-MAX_HINT_LENGTH)}/`.replace(/[\\/\s("'[\]),:]+/g, '/')
   const classPath = className.replace(/\$.*/, '').replace(/\.|::/g, '/')
   // an absolute path names the file below the workspace, not the folders of the checkout
   const trace = toPath(output).split(toPath(workspace)).join('/')
   // a compiled class is never the source of a failure
-  const sources = candidates.filter(candidate => !candidate.endsWith('.class'))
-  let best = sources[0] ?? candidates[0]
+  const sources = paths.filter(candidate => !candidate.endsWith('.class'))
+  let best = sources[0] ?? paths[0]
   let bestTraced = 0
+  let bestKept = -1
   let bestPackaged = 0
   for (const candidate of sources) {
     const segments = toPath(candidate).split('/').slice(1, -1)
@@ -371,11 +380,13 @@ function closestCandidate(candidates: string[], workspace: string, output: strin
     }
     let traced = named(trace)
     if (traced > 1 && traced === segments.length) traced += 0.5
-    // what the output names counts first, the package only decides between equals
+    const kept = ignored.has(candidate) ? 0 : 1
     const packaged = named(toPath(classPath + pathHelper.extname(candidate)))
-    if (traced > bestTraced || (traced === bestTraced && packaged > bestPackaged)) {
+    // what the output names counts first, the package only decides between equals
+    if ((traced - bestTraced || kept - bestKept || packaged - bestPackaged) > 0) {
       best = candidate
       bestTraced = traced
+      bestKept = kept
       bestPackaged = packaged
     }
   }
@@ -401,7 +412,10 @@ export async function resolvePath(
   const fileName: string = removePrefix(transformedFileName, workspace)
   let candidates = resolvePathCache.get(fileName)
   if (!candidates) {
-    candidates = await findPaths(workspace, fileName, excludeSources, followSymlink)
+    const paths = await findPaths(workspace, fileName, excludeSources, followSymlink)
+    // only needed if there is something to choose from
+    const ignored = workspace && paths.length > 1 ? await findIgnored(workspace, paths) : new Set<string>()
+    candidates = {paths, ignored}
     resolvePathCache.set(fileName, candidates)
   }
   return closestCandidate(candidates, workspace, hints.output ?? '', hints.className ?? '')
