@@ -122,6 +122,7 @@ async function runOnce(opts, fixture, inputs, label) {
       .split(root)
       .join('<ROOT>')
       .replace(/ghadelimiter_[0-9a-f-]{36}/g, 'ghadelimiter_<UUID>') // random file command delimiter of @actions/core
+      .replace(/^::(stop-commands::)?[0-9a-f-]{36}(::)?$/gm, '::$1<TOKEN>$2') // random token of the log blocks
   const outputFile = path.join(tmp, 'github_output')
   const summaryFile = path.join(tmp, 'step_summary')
   const eventFile = path.join(tmp, 'event.json')

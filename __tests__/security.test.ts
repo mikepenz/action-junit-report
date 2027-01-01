@@ -4,11 +4,32 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import * as parser from 'xml-js'
-import {parseFile, resolveFileAndLine, resolvePath, type TestResult} from '../src/testParser.js'
+import {parseFile, parseTestReports, resolveFileAndLine, resolvePath, type TestResult} from '../src/testParser.js'
 import {annotateTestResult, attachComment, attachSummary} from '../src/annotator.js'
 import {buildSummaryTables} from '../src/table.js'
 
 vi.mock('xml-js', {spy: true})
+
+/**
+ * Splits the output like the runner: the lines it reads commands from, and those of stopped blocks. It ends a line at
+ * `\r` or `\n`, and reads nothing after `::stop-commands::<token>` until `::<token>::`.
+ */
+const readLikeRunner = (output: string): {read: string[]; stopped: string[]; open: boolean} => {
+  const read: string[] = []
+  const stopped: string[] = []
+  let token: string | undefined
+  for (const line of output.split(/[\r\n]+/).filter(Boolean)) {
+    if (token !== undefined) {
+      if (line === `::${token}::`) token = undefined
+      else stopped.push(line)
+    } else if (line.startsWith('::stop-commands::')) {
+      token = line.slice('::stop-commands::'.length)
+    } else {
+      read.push(line)
+    }
+  }
+  return {read, stopped, open: token !== undefined}
+}
 
 describe('workflow command injection', () => {
   let dir: string
@@ -28,57 +49,63 @@ describe('workflow command injection', () => {
     fs.rmSync(dir, {recursive: true, force: true})
   })
 
-  it('never starts a log line with report controlled text', async () => {
-    const report = path.join(dir, 'report.xml')
-    fs.writeFileSync(
-      report,
-      `<testsuite name="s" tests="1" failures="1"><testcase name="t" classname="c.T"><failure message="::stop-commands::abc">trace</failure></testcase></testsuite>`
-    )
-    const result = await parseFile(report)
-    expect(result?.failedCount).toBe(1)
-    const lines = output.join('').split('\n')
-    expect(lines.some(l => l.includes('stop-commands'))).toBe(true)
-    expect(lines.filter(l => l.startsWith('::') && !l.startsWith('::debug::'))).toStrictEqual([])
-    expect(lines.filter(l => l.includes('stop-commands')).every(l => l.startsWith('   '))).toBe(true)
-  })
+  const parse = async (report: string) =>
+    parseTestReports('check', '', report, '', false, false, false, [], undefined, '/')
 
-  it('never lets the runner read a command out of report text', async () => {
+  it('only logs report text while the runner reads no commands', async () => {
     const report = path.join(dir, 'report.xml')
     fs.writeFileSync(
       report,
-      `<testsuite name="s" tests="3" failures="3">
-        <testcase name="a" classname="c.T"><failure message="##[add-mask]a ###[add-mask]b">trace</failure></testcase>
-        <testcase name="b" classname="c.T"><failure message="m&#13;::add-mask::c">trace</failure></testcase>
-        <testcase name="c" file="x&#10;::set-output name=d::e" line="1"><failure message="m">trace</failure></testcase>
+      `<testsuite name="s" tests="4" failures="4">
+        <testcase name="a" classname="c.T"><failure message="##[add-mask]REPORT ###[add-mask]REPORT">trace</failure></testcase>
+        <testcase name="b" classname="c.T"><failure message="m&#13;::add-mask::REPORT">trace</failure></testcase>
+        <testcase name="c" file="x&#10;::set-output name=REPORT::e" line="1"><failure message="m">trace</failure></testcase>
+        <testcase name="d" classname="c.T"><failure message="::stop-commands::REPORT">trace</failure></testcase>
       </testsuite>`
     )
-    const suite = await parseFile(report)
-    const testResult: TestResult = {
-      checkName: 'check ##[add-mask]f\r::add-mask::g\n::add-mask::h',
-      summary: '',
-      totalCount: 3,
-      skipped: 0,
-      failed: 3,
-      passed: 0,
-      retried: 0,
-      flaky: 0,
-      time: 0,
-      foundFiles: 1,
-      globalAnnotations: suite!.globalAnnotations,
-      testResults: []
-    }
+    const result = await parse(report)
+    const testResult: TestResult = {...result, checkName: 'check ##[add-mask]REPORT\r::add-mask::REPORT\n::REPORT::'}
     await annotateTestResult(testResult, 'token', 'sha', true, true, false, false, 'job')
     // the note about a check without annotations
     buildSummaryTables([{...testResult, globalAnnotations: []}], false, false, false, false, false, false)
 
-    // the runner ends a line at \r or \n, and runs `##[` wherever it is in a line. `::debug::` and the
-    // `::error ` of the annotations are the commands of the action itself, which escape their content
-    const lines = output
-      .join('')
-      .split(/[\r\n]+/)
-      .filter(l => l && !l.startsWith('::debug::') && !l.startsWith('::error '))
-    expect(lines.filter(l => l.includes('add-mask') || l.includes('set-output')).length).toBeGreaterThan(5)
-    expect(lines.filter(l => l.startsWith('::') || l.includes('##['))).toStrictEqual([])
+    const {read, stopped, open} = readLikeRunner(output.join(''))
+    expect(open).toBe(false)
+    expect(stopped.filter(l => l.includes('REPORT')).length).toBeGreaterThan(8)
+    // `::debug::` and the `::error ` of the annotations are the commands of the action, which escape their content
+    expect(read.filter(l => !l.startsWith('::debug::') && !l.startsWith('::error '))).toStrictEqual([])
+  })
+
+  it('logs the test cases parsed before a report fails to parse', async () => {
+    fs.writeFileSync(
+      path.join(dir, 'a.xml'),
+      '<testsuite><testcase name="t"><failure message="first"/></testcase></testsuite>'
+    )
+    fs.writeFileSync(path.join(dir, 'b.xml'), '<testsuite><a></b>')
+    await expect(
+      parseTestReports(
+        'check',
+        '',
+        `${dir}/*.xml`,
+        '',
+        false,
+        false,
+        false,
+        [],
+        undefined,
+        '/',
+        '',
+        [],
+        false,
+        -1,
+        true,
+        true
+      )
+    ).rejects.toThrow()
+    const {read, stopped, open} = readLikeRunner(output.join(''))
+    expect(open).toBe(false)
+    expect(read.every(l => l.startsWith('::'))).toBe(true)
+    expect(stopped.filter(l => l.includes('first'))).toHaveLength(fs.readdirSync(dir).indexOf('a.xml') === 0 ? 1 : 0)
   })
 
   it('does not echo parser output beyond a short single line on parse errors', async () => {

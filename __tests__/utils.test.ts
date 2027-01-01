@@ -69,17 +69,28 @@ describe('codeText', () => {
 })
 
 describe('logInfo', () => {
-  it.each([
-    ['a command at the start', '::add-mask::x', ': :add-mask::x'],
-    ['a command after a line break', 'a\r::add-mask::x\r\n::add-mask::y', 'a ::add-mask::x ::add-mask::y'],
-    ['the older command syntax', 'a ##[add-mask]x ###[add-mask]y', 'a ## [add-mask]x ### [add-mask]y'],
-    ['a command split by a control character', '##\u0000[add-mask]x', '## [add-mask]x'],
-    ['color codes', 'a\t\u001b[8mhidden\u009b0m', 'a\t[8mhidden0m']
-  ])('writes %s as text', (_, line, expected) => {
+  const written = (text: string | string[]): string[] => {
     const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-    logInfo(line)
-    expect(write.mock.calls.map(call => call[0]).join('')).toBe(`${expected}\n`)
+    logInfo(text)
+    const lines = write.mock.calls.map(call => String(call[0]).replace(/\n$/, ''))
     write.mockRestore()
+    return lines
+  }
+
+  it('writes the lines while the runner reads no commands', () => {
+    const lines = written(['::add-mask::x', 'a ##[add-mask]y'])
+    const token = lines[0].replace('::stop-commands::', '')
+    expect(token).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+    // the text is not changed, it is the block around it which keeps it from being read
+    expect(lines).toStrictEqual([`::stop-commands::${token}`, '::add-mask::x', 'a ##[add-mask]y', `::${token}::`])
+  })
+
+  it('writes one line per entry, without color codes', () => {
+    expect(written('a\r\nb\rc\t\u001b[8md\u009b0m').slice(1, -1)).toStrictEqual(['a b c\t[8md0m'])
+  })
+
+  it('writes nothing without a line', () => {
+    expect(written([])).toStrictEqual([])
   })
 })
 

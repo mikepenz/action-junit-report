@@ -956,9 +956,6 @@ async function createTestCaseAnnotation(
   // optionally attach the prefix to the path
   resolvedPath = testFilesPrefix ? pathHelper.join(testFilesPrefix, resolvedPath) : resolvedPath
 
-  const testTimeString = testTime > 0 ? ` ${testTime}s` : ''
-  logInfo(`   🧪 - ${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`)
-
   return {
     path: resolvedPath,
     start_line: pos.line,
@@ -1244,6 +1241,10 @@ async function parseTestCases(
   }
 }
 
+function testCaseLogLine({path, start_line, message, time}: Annotation): string {
+  return `   🧪 - ${path}:${start_line} | ${message.split('\n', 1)[0]}${time > 0 ? ` ${time}s` : ''}`
+}
+
 /**
  * Copyright 2020 ScaCap
  * https://github.com/ScaCap/action-surefire-report/blob/master/utils.js#L113
@@ -1289,57 +1290,62 @@ export async function parseTestReports(
   let time = 0
   let foundFiles = 0
   const budget: ParseBudget = {remaining: maxTestCases, truncated: false}
-  for (const file of files) {
-    foundFiles++
-    if (budget.remaining === 0) {
-      // limit reached: do not even read the remaining files
-      budget.truncated = true
-      continue
+  try {
+    for (const file of files) {
+      foundFiles++
+      if (budget.remaining === 0) {
+        // limit reached: do not even read the remaining files
+        budget.truncated = true
+        continue
+      }
+      core.debug(`Parsing report file: ${file}`)
+
+      const testResult = await parseFile(
+        file,
+        suiteRegex,
+        includePassed,
+        annotateNotice,
+        checkRetries,
+        excludeSources,
+        checkTitleTemplate,
+        breadCrumbDelimiter,
+        testFilesPrefix,
+        transformer,
+        followSymlink,
+        annotationsLimit,
+        truncateStackTraces,
+        failOnParseError,
+        globalAnnotations,
+        resolveIgnoreClassname,
+        includeSkipped,
+        budget,
+        reportFlaky,
+        annotateFlaky,
+        timeDecimalSeparator
+      )
+
+      if (!testResult) continue
+      const {
+        totalCount: c,
+        skippedCount: s,
+        failedCount: f,
+        passedCount: p,
+        retriedCount: r,
+        flakyCount: fl,
+        time: t
+      } = testResult
+      totalCount += c
+      skipped += s
+      failed += f
+      passed += p
+      retried += r
+      flaky += fl
+      time += t
+      testResults.push(testResult)
     }
-    core.debug(`Parsing report file: ${file}`)
-
-    const testResult = await parseFile(
-      file,
-      suiteRegex,
-      includePassed,
-      annotateNotice,
-      checkRetries,
-      excludeSources,
-      checkTitleTemplate,
-      breadCrumbDelimiter,
-      testFilesPrefix,
-      transformer,
-      followSymlink,
-      annotationsLimit,
-      truncateStackTraces,
-      failOnParseError,
-      globalAnnotations,
-      resolveIgnoreClassname,
-      includeSkipped,
-      budget,
-      reportFlaky,
-      annotateFlaky,
-      timeDecimalSeparator
-    )
-
-    if (!testResult) continue
-    const {
-      totalCount: c,
-      skippedCount: s,
-      failedCount: f,
-      passedCount: p,
-      retriedCount: r,
-      flakyCount: fl,
-      time: t
-    } = testResult
-    totalCount += c
-    skipped += s
-    failed += f
-    passed += p
-    retried += r
-    flaky += fl
-    time += t
-    testResults.push(testResult)
+  } finally {
+    // also when parsing fails, to see how far it got
+    logInfo(globalAnnotations.map(testCaseLogLine))
   }
 
   if (budget.truncated) {
