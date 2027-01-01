@@ -34,8 +34,8 @@
   "dependencies": {
     "@actions/core": "3.0.1",
     "@actions/github": "9.1.1",
-    "@actions/glob": "0.7.0",
     "@octokit/rest": "22.0.1",
+    "glob": "15.0.14",
     "xml-js": "1.6.11"
   },
   "devDependencies": {
@@ -45,7 +45,6 @@
     "@typescript/native": "npm:typescript@7.0.2",
     "@vercel/ncc": "0.45.1",
     "eslint": "10.17.0",
-    "glob": "15.0.3",
     "globals": "17.15.1",
     "prettier": "3.10.3",
     "typescript": "npm:@typescript/typescript6@6.0.2",
@@ -54,9 +53,6 @@
   "overrides": {
     "fast-uri": "4.2.3",
     "nanoid": "6.0.2",
-    "undici": "8.12.3",
-    "minimatch@10": {
-      "brace-expansion": "5.1.6"
-    }
+    "undici": "8.12.3"
   }
 }

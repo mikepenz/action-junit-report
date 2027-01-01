@@ -15,14 +15,11 @@ it('keeps every minimatch and brace-expansion dependency on the current major', 
   }
 })
 
-it('keeps brace patterns working for runtime minimatch callers', () => {
+it('keeps brace patterns working for the minimatch of glob', () => {
   const require = createRequire(import.meta.url)
-  const reportMinimatch = createRequire(require.resolve('glob/raw'))('minimatch').minimatch
-  const currentMinimatch = createRequire(import.meta.resolve('@actions/glob'))('minimatch').minimatch
-  for (const minimatch of [reportMinimatch, currentMinimatch]) {
-    expect(minimatch('a.js', '{a,b}.js')).toBe(true)
-    expect(minimatch('c.js', '{a,b}.js')).toBe(false)
-  }
+  const {minimatch} = createRequire(require.resolve('glob/raw'))('minimatch')
+  expect(minimatch('a.js', '{a,b}.js')).toBe(true)
+  expect(minimatch('c.js', '{a,b}.js')).toBe(false)
 })
 
 it('handles deeply nested braces in report paths without exhausting the stack', async () => {
