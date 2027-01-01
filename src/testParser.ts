@@ -345,32 +345,38 @@ async function findSourceCandidates(
 const MAX_HINT_LENGTH = 16_384
 
 /**
- * Several files can share a name. Picks the one of which the failure output, or the package of the classname, names the
- * most trailing path segments, and the first one if they are equal.
+ * Several files can share a name. Picks the one of which the failure output names the most trailing path segments. The
+ * package of the classname decides between equals, and the first one wins if those are equal too.
  * Only paths are compared, source files are never read.
  */
-function closestCandidate(candidates: string[], output: string, className: string): string {
+function closestCandidate(candidates: string[], workspace: string, output: string, className: string): string {
   if (candidates.length === 1) return candidates[0]
-  // `/` before every path, so a segment is only matched as a whole
-  const toPath = (text: string): string => `/${text.slice(-MAX_HINT_LENGTH).replace(/[\\\s("'[]+/g, '/')}`
-  const packagePath = toPath(className.replace(/\$.*/, '').replace(/\.|::/g, '/'))
-  const trace = toPath(output)
-  let best = candidates[0]
-  let bestScore = 0
-  for (const candidate of candidates) {
-    const segments = toPath(candidate).split('/').slice(1)
-    const packageFile = packagePath + pathHelper.extname(candidate)
+  // `/` around every path and for every delimiter, so a segment is only matched as a whole
+  const toPath = (text: string): string => `/${text.slice(-MAX_HINT_LENGTH)}/`.replace(/[\\/\s("'[\]),:]+/g, '/')
+  const classPath = className.replace(/\$.*/, '').replace(/\.|::/g, '/')
+  // an absolute path names the file below the workspace, not the folders of the checkout
+  const trace = toPath(output).split(toPath(workspace)).join('/')
+  // a compiled class is never the source of a failure
+  const sources = candidates.filter(candidate => !candidate.endsWith('.class'))
+  let best = sources[0] ?? candidates[0]
+  let bestTraced = 0
+  let bestPackaged = 0
+  for (const candidate of sources) {
+    const segments = toPath(candidate).split('/').slice(1, -1)
     // from the shortest suffix on, as a longer one can only be mentioned if the shorter one is
-    let length = 0
-    while (length < segments.length) {
-      const suffix = `/${segments.slice(-length - 1).join('/')}`
-      if (!trace.includes(suffix) && !packageFile.includes(suffix)) break
-      length++
+    const named = (text: string): number => {
+      let length = 0
+      while (length < segments.length && text.includes(`/${segments.slice(-length - 1).join('/')}/`)) length++
+      return length
     }
-    const score = length === segments.length ? length + 0.5 : length
-    if (score > bestScore) {
+    let traced = named(trace)
+    if (traced > 1 && traced === segments.length) traced += 0.5
+    // what the output names counts first, the package only decides between equals
+    const packaged = named(toPath(classPath + pathHelper.extname(candidate)))
+    if (traced > bestTraced || (traced === bestTraced && packaged > bestPackaged)) {
       best = candidate
-      bestScore = score
+      bestTraced = traced
+      bestPackaged = packaged
     }
   }
   return best
@@ -398,7 +404,7 @@ export async function resolvePath(
     candidates = await findPaths(workspace, fileName, excludeSources, followSymlink)
     resolvePathCache.set(fileName, candidates)
   }
-  return closestCandidate(candidates, hints.output ?? '', hints.className ?? '')
+  return closestCandidate(candidates, workspace, hints.output ?? '', hints.className ?? '')
 }
 
 /** The paths of the workspace files of this name, or the name itself if there is none */

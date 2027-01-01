@@ -3044,6 +3044,55 @@ at features/${last}/Two.feature:278</failure></testcase></testsuite>`
     }
   })
 
+  it('never picks a compiled class over a source', async () => {
+    const workspace = createWorkspace({
+      'src/test/kotlin/Flat.kt': '',
+      'target/test-classes/com/example/Flat.class': ''
+    })
+    // with and without the output naming the source
+    for (const output of ['at com.example.Flat.bar(Flat.kt:12)', 'expected true']) {
+      expect(await resolvePath(workspace, 'Flat', [], false, {output, className: 'com.example.Flat'})).toBe(
+        'src/test/kotlin/Flat.kt'
+      )
+    }
+  })
+
+  it('takes what the output names over the package of the classname', async () => {
+    const workspace = createWorkspace({
+      'src/test/kotlin/Named.kt': '',
+      'src/test/resources/com/example/Named.json': '',
+      'src/a/b/c/Override.py': '',
+      'x/sub/Override.py': ''
+    })
+    expect(
+      await resolvePath(workspace, 'Named', [], false, {
+        output: 'at com.example.Named.bar(Named.kt:12)',
+        className: 'com.example.Named'
+      })
+    ).toBe('src/test/kotlin/Named.kt')
+    expect(
+      await resolvePath(workspace, 'Override', [], false, {output: 'at sub/Override.py:3', className: 'a.b.c.Override'})
+    ).toBe('x/sub/Override.py')
+  })
+
+  it('does not match the folders of the checkout against the files', async () => {
+    const root = createWorkspace({'app/tests/Rooted.py': '', 'app/app/tests/Rooted.py': ''})
+    const workspace = `${root}app/`
+    for (const dir of ['tests', 'app/tests']) {
+      const output = `at ${workspace}${dir}/Rooted.py:3`
+      expect(await resolvePath(workspace, 'Rooted', [], false, {output})).toBe(`${dir}/Rooted.py`)
+    }
+  })
+
+  it('does not take a file whose name only starts like the named one', async () => {
+    const workspace = createWorkspace({'src/Ext.c': '', 'src/Ext.cpp': '', 'src/Ext.ts': '', 'src/Ext.tsx': ''})
+    for (const file of ['src/Ext.c', 'src/Ext.cpp', 'src/Ext.ts', 'src/Ext.tsx']) {
+      for (const output of [`at ${file}:12`, `at ${file}(12,3)`, `File "${file}", line 12`]) {
+        expect(await resolvePath(workspace, 'Ext', [], false, {output})).toBe(file)
+      }
+    }
+  })
+
   it('stays fast with many files of one name and a long output', async () => {
     const workspace = createWorkspace(
       Object.fromEntries(Array.from({length: 200}, (_, i) => [`m${i}/src/a/b/c/Many.py`, '']))
