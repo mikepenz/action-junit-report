@@ -56899,10 +56899,25 @@ function readTransformers(raw) {
         return transformers;
     }
     catch (error) {
-        info(`⚠️ Transformers provided, but they couldn't be parsed. Fallback to Defaults. (${error})`);
+        logInfo(`⚠️ Transformers provided, but they couldn't be parsed. Fallback to Defaults. (${error})`);
         core_debug(`  Provided input: ${raw}`);
         return [];
     }
+}
+/**
+ * The only way to write to the log (enforced by the lint rules), as a line can contain report text. The runner splits
+ * the log at `\r` and `\n`, runs a line starting with `::` as a command and a `##[` found anywhere in it, and its log
+ * viewer reads other control characters, like color codes. Nothing of the line may be read as any of these.
+ */
+function logInfo(line) {
+    const text = line
+        .replace(/[\r\n]+/g, ' ')
+        // before `##[`, which a removed character would otherwise put together
+        .replace(/(?!\t)\p{Cc}/gu, '')
+        .replace(/##\[/g, '## [')
+        .replace(/^(\s*)::/, '$1: :');
+    // eslint-disable-next-line no-restricted-syntax
+    info(text);
 }
 function applyTransformer(transformer, string) {
     const regExp = transformer.regex;
@@ -56980,6 +56995,14 @@ function escapeHtml(value) {
         .replace(/>/g, '&gt;')
         .replace(/\r/g, '&#13;')
         .replace(/\n/g, '&#10;');
+}
+/**
+ * Text for the summary and the comment which can contain report text. GitHub reads the text of the HTML: it links
+ * mentions, issues, commits and URLs, and renders math and emoji. It reads nothing inside of `<code>` and `<pre>`,
+ * so report text must only ever be put into one of them.
+ */
+function codeText(value) {
+    return `<code>${escapeHtml(value)}</code>`;
 }
 /**
  * Wraps content in an HTML tag, adding any HTML attributes
@@ -57119,7 +57142,7 @@ async function findRunningJobCheckRunId(octokit) {
         core_debug(`Found ${matches.length} in progress jobs on runner '${runnerName}' in run ${runId}, expected exactly one`);
     }
     catch (error) {
-        info(`ℹ️ Could not look up the running job (${error}), using 'job_name' instead. Grant 'actions: read' to find the job without 'job_name'.`);
+        logInfo(`ℹ️ Could not look up the running job (${error}), using 'job_name' instead. Grant 'actions: read' to find the job without 'job_name'.`);
     }
     return undefined;
 }
@@ -57145,10 +57168,10 @@ async function annotateTestResult(testResult, token, headSha, checkAnnotations, 
     // skipped tests are only listed in the detailed summary (include_skipped) unless passed tests are included
     const annotations = testResult.globalAnnotations.filter(annotation => (annotateNotice || annotation.annotation_level !== 'notice') && (includePassed || annotation.status !== 'skipped'));
     const title = buildTitle(testResult, flakySummary);
-    info(`ℹ️ - ${testResult.checkName} - ${title}`);
+    logInfo(`ℹ️ - ${testResult.checkName} - ${title}`);
     const conclusion = testResult.failed <= 0 ? 'success' : 'failure';
     for (const annotation of annotations) {
-        info(`   🧪 - ${annotation.path} | ${annotation.message.split('\n', 1)[0]}`);
+        logInfo(`   🧪 - ${annotation.path} | ${annotation.message.split('\n', 1)[0]}`);
     }
     const octokit = getOctokit(token);
     if (annotateOnly) {
@@ -57197,7 +57220,7 @@ async function annotateTestResult(testResult, token, headSha, checkAnnotations, 
             }
             const checkUrl = `${github_context.serverUrl}/${github_context.repo.owner}/${github_context.repo.repo}/runs/${check_run_id}`;
             if (checkAnnotations) {
-                info(`ℹ️ - ${testResult.checkName} - Updating checks (Annotations: ${annotations.length})`);
+                logInfo(`ℹ️ - ${testResult.checkName} - Updating checks (Annotations: ${annotations.length})`);
                 // the first update also sets the title and summary, so it has to be sent even without annotations
                 for (let i = 0; i === 0 || i < annotations.length; i = i + MAX_ANNOTATIONS_PER_REQUEST) {
                     const sliced = annotations.slice(i, i + MAX_ANNOTATIONS_PER_REQUEST);
@@ -57205,7 +57228,7 @@ async function annotateTestResult(testResult, token, headSha, checkAnnotations, 
                 }
             }
             else {
-                info(`ℹ️ - ${testResult.checkName} - Updating checks (disabled annotations)`);
+                logInfo(`ℹ️ - ${testResult.checkName} - Updating checks (disabled annotations)`);
                 await updateChecks(octokit, check_run_id, title, testResult.summary, []);
             }
             return {
@@ -57230,7 +57253,7 @@ async function annotateTestResult(testResult, token, headSha, checkAnnotations, 
                 }
             };
             core_debug(JSON.stringify(createCheckRequest, null, 2));
-            info(`ℹ️ - ${testResult.checkName} - Creating check (Annotations: ${adjustedAnnotations.length})`);
+            logInfo(`ℹ️ - ${testResult.checkName} - Creating check (Annotations: ${adjustedAnnotations.length})`);
             const checkResponse = await octokit.rest.checks.create(createCheckRequest);
             // the remaining annotations are appended by updating the created check
             try {
@@ -57284,7 +57307,7 @@ async function attachSummary(table, detailsTable, flakySummary, checkInfos = [],
     // Add check links to the job summary if any checks were created
     if (checkInfos.length > 0) {
         const links = checkInfos.map(checkInfo => {
-            return buildLink(`View ${escapeHtml(checkInfo.name)}`, checkInfo.url);
+            return buildLink(`View ${codeText(checkInfo.name)}`, checkInfo.url);
         });
         summary.addList(links);
     }
@@ -57310,7 +57333,7 @@ async function attachComment(octokit, checkName, updateComment, table, detailsTa
     let footer = '';
     if (checkInfos.length > 0) {
         const links = checkInfos.map(checkInfo => {
-            return buildLink(`View ${escapeHtml(checkInfo.name)}`, checkInfo.url);
+            return buildLink(`View ${codeText(checkInfo.name)}`, checkInfo.url);
         });
         footer += buildList(links) + SECTION_SEPARATOR;
     }
@@ -65972,8 +65995,7 @@ async function createTestCaseAnnotation(testcase, issue, failureIndex, totalFail
     // optionally attach the prefix to the path
     resolvedPath = testFilesPrefix ? __WEBPACK_EXTERNAL_MODULE_path_join__(testFilesPrefix, resolvedPath) : resolvedPath;
     const testTimeString = testTime > 0 ? ` ${testTime}s` : '';
-    // prefix, as the content is report controlled and must never start a line (workflow command injection)
-    info(`   🧪 - ${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`);
+    logInfo(`   🧪 - ${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`);
     return {
         path: resolvedPath,
         start_line: pos.line,
@@ -66257,7 +66279,6 @@ function escapeEmoji(input) {
 
 ;// ./lib/table.js
 
-
 function buildSummaryTables(testResults, includePassed, includeSkipped, detailedSummary, flakySummary, verboseSummary, skipSuccessSummary, groupSuite = false, includeEmptyInSummary = true, includeTimeInSummary = true, simplifiedSummary = false, failedSummary = true, failedSummaryLogs = false) {
     // only include a warning icon if there are skipped tests
     const hasPassed = testResults.some(testResult => testResult.passed > 0);
@@ -66320,7 +66341,7 @@ function buildSummaryTables(testResults, includePassed, includeSkipped, detailed
     const colspan = includeTimeInSummary ? '3' : '2';
     for (const testResult of testResults) {
         const row = [
-            escapeHtml(testResult.checkName),
+            codeText(testResult.checkName),
             includeEmptyInSummary || testResult.totalCount > 0 ? `${testResult.totalCount} ran` : ``,
             includeEmptyInSummary || testResult.passed > 0
                 ? `${testResult.passed} ${passedIcon}${flakyNote(testResult)}`
@@ -66342,7 +66363,7 @@ function buildSummaryTables(testResults, includePassed, includeSkipped, detailed
             : annotations;
         if (annotations.length === 0 && failures.length === 0) {
             if (!includePassed) {
-                info(`⚠️ No annotations found for ${testResult.checkName}. If you want to include passed results in this table please configure 'include_passed' as 'true'`);
+                logInfo(`⚠️ No annotations found for ${testResult.checkName}. If you want to include passed results in this table please configure 'include_passed' as 'true'`);
             }
             if (verboseSummary) {
                 detailsTable.push([{ data: `No test annotations available`, colspan }]);
@@ -66351,7 +66372,7 @@ function buildSummaryTables(testResults, includePassed, includeSkipped, detailed
         else {
             if (detailedSummary) {
                 const headingIndex = detailsTable.length;
-                detailsTable.push([{ data: `<strong>${escapeHtml(testResult.checkName)}</strong>`, colspan }]);
+                detailsTable.push([{ data: `<strong>${codeText(testResult.checkName)}</strong>`, colspan }]);
                 if (!groupSuite) {
                     for (const annotation of detailAnnotations) {
                         // Skip passed tests (including flaky ones) in details table when includePassed is false
@@ -66360,7 +66381,7 @@ function buildSummaryTables(testResults, includePassed, includeSkipped, detailed
                             continue;
                         }
                         const detailsRow = [
-                            escapeHtml(annotation.title),
+                            codeText(annotation.title),
                             `${annotation.status === 'success'
                                 ? passedDetailIcon
                                 : annotation.status === 'skipped'
@@ -66392,9 +66413,9 @@ function buildSummaryTables(testResults, includePassed, includeSkipped, detailed
                 // and one that passed every time it ran is not flaky
                 const flakyAnnotations = annotations.filter(annotation => annotation.flaky);
                 if (flakyAnnotations.length > 0) {
-                    flakyTable.push([{ data: `<strong>${escapeHtml(testResult.checkName)}</strong>`, colspan }]);
+                    flakyTable.push([{ data: `<strong>${codeText(testResult.checkName)}</strong>`, colspan }]);
                     for (const annotation of flakyAnnotations) {
-                        const flakyRow = [escapeHtml(annotation.title), `${annotation.retries}`];
+                        const flakyRow = [codeText(annotation.title), `${annotation.retries}`];
                         if (includeTimeInSummary) {
                             flakyRow.push(toFormatedTime(annotation.time));
                         }
@@ -66432,7 +66453,7 @@ function buildFailedSection(groups, includeTimeInSummary, maxLength = 50000) {
     for (const [checkName, [first]] of groups) {
         if (checkName.length > budget)
             break;
-        const context = `<strong>${escapeHtml(checkName)}</strong> › `;
+        const context = `<strong>${codeText(checkName)}</strong> › `;
         const testTitle = buildFailedTitle(first, includeTimeInSummary, budget - context.length);
         if (testTitle === undefined)
             break;
@@ -66474,7 +66495,8 @@ function buildFailedLogs(failures, budget) {
         for (const part of [failure.message, failure.raw_details]) {
             if (!part || seen.has(part))
                 continue;
-            const separator = logs ? '\n\n' : '';
+            // encoded, as a blank line ends the HTML block: GitHub would read what follows it as Markdown
+            const separator = logs ? '&#10;&#10;' : '';
             if (logs.length + separator.length + part.length > budget)
                 return undefined;
             const escaped = escapeHtml(part);
@@ -66532,10 +66554,7 @@ function buildFailedTitle(first, includeTimeInSummary, budget) {
     const testName = prefix ? baseTitle.slice(prefix.length + 1) : baseTitle;
     if (first.path.length + testName.length > budget)
         return undefined;
-    const name = [first.path, testName]
-        .filter(Boolean)
-        .map(part => `<code>${escapeHtml(part)}</code>`)
-        .join(' › ');
+    const name = [first.path, testName].filter(Boolean).map(codeText).join(' › ');
     return name + (includeTimeInSummary ? ` <i>(${toFormatedTime(first.time) || '0ms'})</i>` : '');
 }
 function appendDetailsTable(testResult, detailsTable, includePassed, includeSkipped, includeTimeInSummary, passedDetailIcon, skippedDetailIcon, excludeFailed) {
@@ -66546,10 +66565,10 @@ function appendDetailsTable(testResult, detailsTable, includePassed, includeSkip
         (includeSkipped || annotation.status !== 'skipped') &&
         !(excludeFailed && annotation.status === 'failure'));
     if (annotations.length > 0) {
-        detailsTable.push([{ data: `<em>${escapeHtml(testResult.name)}</em>`, colspan }]);
+        detailsTable.push([{ data: `<em>${codeText(testResult.name)}</em>`, colspan }]);
         for (const annotation of annotations) {
             const row = [
-                escapeHtml(annotation.title),
+                codeText(annotation.title),
                 `${annotation.status === 'success'
                     ? passedDetailIcon
                     : annotation.status === 'skipped'
@@ -66620,7 +66639,7 @@ async function run() {
             }
         }
         if (moduleRegex && getInput('group_reports') === 'false') {
-            info(`ℹ️ 'module_reports' takes precedence over 'group_reports: false', results are grouped per module`);
+            logInfo(`ℹ️ 'module_reports' takes precedence over 'group_reports: false', results are grouped per module`);
         }
         const comment = getInput('comment') === 'true';
         const updateComment = getInput('updateComment') === 'true';
@@ -66674,7 +66693,7 @@ async function run() {
             globalAnnotations: [],
             testResults: []
         };
-        info(`Preparing ${reportsCount} report as configured.`);
+        logInfo(`Preparing ${reportsCount} report as configured.`);
         for (let i = 0; i < reportsCount; i++) {
             const testResult = await parseTestReports(retrieve('checkName', checkName, i, reportsCount), retrieve('summary', summary, i, reportsCount), retrieve('reportPaths', reportPaths, i, reportsCount), retrieve('suiteRegex', suiteRegex, i, reportsCount), includePassed, annotateNotice, checkRetries, excludeSources, retrieve('checkTitleTemplate', checkTitleTemplate, i, reportsCount), breadCrumbDelimiter, retrieve('testFilesPrefix', testFilesPrefix, i, reportsCount), transformers, followSymlink, annotationsLimit, truncateStackTraces, failOnParseError, resolveIgnoreClassname, includeSkipped && detailedSummary, // skipped tests are only listed in the detailed summary
             excludeReportPaths, maxTestCases, flakySummary, annotateFlaky, timeDecimalSeparator);
@@ -66717,7 +66736,7 @@ async function run() {
         const link = (pullRequest && pullRequest.html_url) || github_context.ref;
         const conclusion = mergedResult.failed <= 0 ? 'success' : 'failure';
         const headSha = commit || (pullRequest && pullRequest.head.sha) || github_context.sha;
-        info(`ℹ️ Posting with conclusion '${conclusion}' to ${link} (sha: ${headSha})`);
+        logInfo(`ℹ️ Posting with conclusion '${conclusion}' to ${link} (sha: ${headSha})`);
         endGroup();
         startGroup(`🚀 Publish results`);
         const checkInfos = [];
@@ -66754,7 +66773,7 @@ async function run() {
             warning(`⚠️ Your environment seems to not support job summaries.`);
         }
         else {
-            info('⏩ Skipped creation of job summary');
+            logInfo('⏩ Skipped creation of job summary');
         }
         if (comment && (!skipCommentWithoutTests || mergedResult.totalCount > 0)) {
             const octokit = getOctokit(token);

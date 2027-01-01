@@ -34,7 +34,7 @@ const NORMAL_TABLE = [
       header: true
     }
   ],
-  ['checkName', '3 ran', '3 passed', '0 skipped', '0 failed', '100ms']
+  ['<code>checkName</code>', '3 ran', '3 passed', '0 skipped', '0 failed', '100ms']
 ]
 const FLAKY_TABLE = [
   [
@@ -88,14 +88,14 @@ describe('buildSummaryTables', () => {
       ],
       [
         {
-          data: '<strong>checkName</strong>',
+          data: '<strong><code>checkName</code></strong>',
           colspan: '3'
         }
       ],
-      ['ABC-0199: XMPP Ping/PingIntegrationTest.pingAsync (Normal)', '✅ passed', '54ms'],
-      ['ABC-0199: XMPP Ping/PingIntegrationTest.pingServer (Normal)', '✅ passed', ''],
+      ['<code>ABC-0199: XMPP Ping/PingIntegrationTest.pingAsync (Normal)</code>', '✅ passed', '54ms'],
+      ['<code>ABC-0199: XMPP Ping/PingIntegrationTest.pingServer (Normal)</code>', '✅ passed', ''],
       [
-        'ABC-0045: Multi-User Chat/MultiUserIntegrationTest.mucRoleTestForReceivingModerator (Normal)',
+        '<code>ABC-0045: Multi-User Chat/MultiUserIntegrationTest.mucRoleTestForReceivingModerator (Normal)</code>',
         '✅ passed',
         '46ms'
       ]
@@ -190,26 +190,26 @@ describe('buildSummaryTables', () => {
       ],
       [
         {
-          data: '<strong>checkName</strong>',
+          data: '<strong><code>checkName</code></strong>',
           colspan: '3'
         }
       ],
       [
         {
-          data: '<em>ABC-0199: XMPP Ping</em>',
+          data: '<em><code>ABC-0199: XMPP Ping</code></em>',
           colspan: '3'
         }
       ],
-      ['ABC-0199: XMPP Ping/PingIntegrationTest.pingAsync (Normal)', '✅ passed', '54ms'],
-      ['ABC-0199: XMPP Ping/PingIntegrationTest.pingServer (Normal)', '✅ passed', ''],
+      ['<code>ABC-0199: XMPP Ping/PingIntegrationTest.pingAsync (Normal)</code>', '✅ passed', '54ms'],
+      ['<code>ABC-0199: XMPP Ping/PingIntegrationTest.pingServer (Normal)</code>', '✅ passed', ''],
       [
         {
-          data: '<em>ABC-0045: Multi-User Chat</em>',
+          data: '<em><code>ABC-0045: Multi-User Chat</code></em>',
           colspan: '3'
         }
       ],
       [
-        'ABC-0045: Multi-User Chat/MultiUserIntegrationTest.mucRoleTestForReceivingModerator (Normal)',
+        '<code>ABC-0045: Multi-User Chat/MultiUserIntegrationTest.mucRoleTestForReceivingModerator (Normal)</code>',
         '✅ passed',
         '46ms'
       ]
@@ -382,7 +382,7 @@ describe('buildSummaryTables', () => {
         {data: 'Failed', header: true},
         {data: 'Time ⏱', header: true}
       ],
-      ['checkName', '3 ran', '3 passed (1 flaky)', '0 skipped', '0 failed', '5s 500ms']
+      ['<code>checkName</code>', '3 ran', '3 passed (1 flaky)', '0 skipped', '0 failed', '5s 500ms']
     ])
 
     // The flaky table should include the flaky test even though includePassed=false
@@ -393,8 +393,8 @@ describe('buildSummaryTables', () => {
         {data: 'Retries', header: true},
         {data: 'Time ⏱', header: true}
       ],
-      [{data: '<strong>checkName</strong>', colspan: '3'}],
-      ['FlakyTest.testFlaky', '1', '1s 500ms']
+      [{data: '<strong><code>checkName</code></strong>', colspan: '3'}],
+      ['<code>FlakyTest.testFlaky</code>', '1', '1s 500ms']
     ])
 
     // The detail table should not include passed tests, even flaky ones (they appear in flakyTable)
@@ -438,14 +438,14 @@ describe('buildSummaryTables', () => {
         {data: 'Failed ❌️', header: true},
         {data: 'Time ⏱', header: true}
       ],
-      ['errors-check', '3 ran', '1 passed', '0 skipped', '2 failed', '40ms']
+      ['<code>errors-check</code>', '3 ran', '1 passed', '0 skipped', '2 failed', '40ms']
     ])
 
     const detailFlat = detailTable.flat()
-    expect(detailFlat).toContain('src/test.ts.testWithMultipleErrors (failure 1/2)')
-    expect(detailFlat).toContain('src/test.ts.testWithMultipleErrors (failure 2/2)')
-    expect(detailFlat).toContain('src/assertion.ts.testWithFailureAndError (failure 1/2)')
-    expect(detailFlat).toContain('src/runtime.ts.testWithFailureAndError (failure 2/2)')
+    expect(detailFlat).toContain('<code>src/test.ts.testWithMultipleErrors (failure 1/2)</code>')
+    expect(detailFlat).toContain('<code>src/test.ts.testWithMultipleErrors (failure 2/2)</code>')
+    expect(detailFlat).toContain('<code>src/assertion.ts.testWithFailureAndError (failure 1/2)</code>')
+    expect(detailFlat).toContain('<code>src/runtime.ts.testWithFailureAndError (failure 2/2)</code>')
 
     const failureEntries = detailFlat.filter(cell => typeof cell === 'string' && cell === '❌ failure')
     expect(failureEntries).toHaveLength(4)
@@ -497,7 +497,7 @@ describe('buildSummaryTables', () => {
       const testResult = await parseFailing()
       const [, detailTable, , failedSection] = buildFailures(testResult)
       expect(failedSection).toContain('<p><strong>Failed tests</strong></p>')
-      expect(failedSection).toContain('<details><summary>❌ <strong>checkName</strong> › <code>')
+      expect(failedSection).toContain('<details><summary>❌ <strong><code>checkName</code></strong> › <code>')
       expect(failedSection).toContain('<pre>')
       expect(failedSection).not.toMatch(/\s<\/pre>/)
       expect(failedSection).toMatch(/StringUtilsTest\.java<\/code> › <code>require_fail<\/code>/)
@@ -531,8 +531,8 @@ describe('buildSummaryTables', () => {
       for (const budget of [1000, 50000]) {
         const html = renderFailures(budget)
         expect(html.length).toBeLessThanOrEqual(budget)
-        expect(html).toContain('<strong>Linux &lt;debug&gt;</strong> › <code>')
-        expect(html).toContain('<strong>Windows &amp; release</strong> › <code>')
+        expect(html).toContain('<strong><code>Linux &lt;debug&gt;</code></strong> › <code>')
+        expect(html).toContain('<strong><code>Windows &amp; release</code></strong> › <code>')
         expect(html.match(/<code>require_fail<\/code>/g)).toHaveLength(2)
         expect(html).toContain('Logs omitted for 2 failed tests')
       }
@@ -841,7 +841,7 @@ describe('details table with passed tests that were rerun', () => {
 
     // includePassed: false, detailedSummary: true, flakySummary: true, verboseSummary: true
     const [, detailTable, flakyTable] = buildSummaryTables([testResult], false, false, true, true, true, false)
-    expect(JSON.stringify(detailTable)).not.toContain('<strong>checkName</strong>')
+    expect(JSON.stringify(detailTable)).not.toContain('<strong><code>checkName</code></strong>')
     expect(JSON.stringify(detailTable)).toContain('No test annotations available')
     // the rerun passes are still listed in the flaky table
     expect(JSON.stringify(flakyTable)).toContain('FlakyFirstTest.flakyA')
@@ -850,7 +850,7 @@ describe('details table with passed tests that were rerun', () => {
   it('drops the heading without the note when not verbose', async () => {
     const testResult = await parseRerunPasses()
     const [, detailTable] = buildSummaryTables([testResult], false, false, true, true, false, false)
-    expect(JSON.stringify(detailTable)).not.toContain('<strong>checkName</strong>')
+    expect(JSON.stringify(detailTable)).not.toContain('<strong><code>checkName</code></strong>')
     expect(JSON.stringify(detailTable)).not.toContain('No test annotations available')
   })
 })
@@ -892,24 +892,28 @@ describe('flaky summary', () => {
       const [, detailTable, flakyTable] = buildSummaryTables([testResult], includePassed, true, true, true, true, false)
 
       // retried, and passed in the end
-      expect(flakyTable[1]).toEqual([{data: '<strong>checkName</strong>', colspan: '3'}])
+      expect(flakyTable[1]).toEqual([{data: '<strong><code>checkName</code></strong>', colspan: '3'}])
       expect(flakyRows(flakyTable)).toEqual([
-        ['RetriedTest.FailThenPass', '1'],
-        ['RetriedTest.FailTwiceThenPass', '2'],
-        ['RetriedTest.PassThenFail', '1'],
-        ['SurefireTest.PassAfterFailure', '1'], // flakyFailure
-        ['SurefireTest.PassAfterTwoErrors', '2'] // two flakyError
+        ['<code>RetriedTest.FailThenPass</code>', '1'],
+        ['<code>RetriedTest.FailTwiceThenPass</code>', '2'],
+        ['<code>RetriedTest.PassThenFail</code>', '1'],
+        ['<code>SurefireTest.PassAfterFailure</code>', '1'], // flakyFailure
+        ['<code>SurefireTest.PassAfterTwoErrors</code>', '2'] // two flakyError
       ])
 
       // a test that was run twice and passed twice is retried, but not flaky
-      const passedTwice = detailTable.some(row => row[0] === 'RetriedTest.PassTwice')
+      const passedTwice = detailTable.some(row => row[0] === '<code>RetriedTest.PassTwice</code>')
       expect(passedTwice).toBe(includePassed) // it is a plain passed test: only in the details with include_passed
 
       // the tests that never passed are failures, and the details table has them
       const failures = detailTable
         .filter(row => typeof row[1] === 'string' && row[1].startsWith('❌'))
         .map(row => row[0])
-      expect(failures).toEqual(['RetriedTest.FailTwice', 'RetriedTest.FailThenSkip', 'SurefireTest.FailAfterTwoReruns'])
+      expect(failures).toEqual([
+        '<code>RetriedTest.FailTwice</code>',
+        '<code>RetriedTest.FailThenSkip</code>',
+        '<code>SurefireTest.FailAfterTwoReruns</code>'
+      ])
     }
   )
 })

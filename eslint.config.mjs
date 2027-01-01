@@ -68,4 +68,18 @@ export default [{
     semi: "off",
     "@typescript-eslint/unbound-method": "error"
   }
+}, {
+  // the log is read by the runner, and can contain report text: only logInfo may write to it
+  files: ["src/**.ts"],
+
+  rules: {
+    "no-console": "error",
+    "no-restricted-syntax": ["error", {
+      selector: "CallExpression[callee.object.name='core'][callee.property.name='info']",
+      message: "Use logInfo, report text in the log must never be read as a command."
+    }, {
+      selector: "MemberExpression[object.name='process'][property.name=/^std(out|err)$/]",
+      message: "Use logInfo, report text in the log must never be read as a command."
+    }]
+  }
 }];

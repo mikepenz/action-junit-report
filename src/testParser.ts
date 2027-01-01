@@ -3,7 +3,7 @@ import {Glob, glob} from 'glob/raw'
 import * as fs from 'fs'
 import * as parser from 'xml-js'
 import * as pathHelper from 'path'
-import {applyTransformer, removePrefix} from './utils.js'
+import {applyTransformer, logInfo, removePrefix} from './utils.js'
 
 export type DecimalSeparator = '.' | ','
 
@@ -957,8 +957,7 @@ async function createTestCaseAnnotation(
   resolvedPath = testFilesPrefix ? pathHelper.join(testFilesPrefix, resolvedPath) : resolvedPath
 
   const testTimeString = testTime > 0 ? ` ${testTime}s` : ''
-  // prefix, as the content is report controlled and must never start a line (workflow command injection)
-  core.info(`   🧪 - ${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`)
+  logInfo(`   🧪 - ${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`)
 
   return {
     path: resolvedPath,

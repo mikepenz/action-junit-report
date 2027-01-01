@@ -2,7 +2,7 @@ import * as core from '@actions/core'
 import * as github from '@actions/github'
 import {annotateTestResult, attachComment, attachSummary, CheckInfo, findRunningJobCheckRunId} from './annotator.js'
 import {addToModuleResults, parseTestReports, TestResult, ungroupTestResult} from './testParser.js'
-import {buildTable, readTransformers, retrieve, splitList} from './utils.js'
+import {buildTable, readTransformers, retrieve, splitList, logInfo} from './utils.js'
 import {GitHub} from '@actions/github/lib/utils'
 import {buildSummaryTables} from './table.js'
 
@@ -54,7 +54,7 @@ export async function run(): Promise<void> {
       }
     }
     if (moduleRegex && core.getInput('group_reports') === 'false') {
-      core.info(`ℹ️ 'module_reports' takes precedence over 'group_reports: false', results are grouped per module`)
+      logInfo(`ℹ️ 'module_reports' takes precedence over 'group_reports: false', results are grouped per module`)
     }
     const comment = core.getInput('comment') === 'true'
     const updateComment = core.getInput('updateComment') === 'true'
@@ -116,7 +116,7 @@ export async function run(): Promise<void> {
       testResults: []
     }
 
-    core.info(`Preparing ${reportsCount} report as configured.`)
+    logInfo(`Preparing ${reportsCount} report as configured.`)
 
     for (let i = 0; i < reportsCount; i++) {
       const testResult = await parseTestReports(
@@ -185,7 +185,7 @@ export async function run(): Promise<void> {
     const link = (pullRequest && pullRequest.html_url) || github.context.ref
     const conclusion: 'success' | 'failure' = mergedResult.failed <= 0 ? 'success' : 'failure'
     const headSha = commit || (pullRequest && pullRequest.head.sha) || github.context.sha
-    core.info(`ℹ️ Posting with conclusion '${conclusion}' to ${link} (sha: ${headSha})`)
+    logInfo(`ℹ️ Posting with conclusion '${conclusion}' to ${link} (sha: ${headSha})`)
 
     core.endGroup()
     core.startGroup(`🚀 Publish results`)
@@ -250,7 +250,7 @@ export async function run(): Promise<void> {
     } else if (jobSummary && !supportsJobSummary) {
       core.warning(`⚠️ Your environment seems to not support job summaries.`)
     } else {
-      core.info('⏩ Skipped creation of job summary')
+      logInfo('⏩ Skipped creation of job summary')
     }
 
     if (comment && (!skipCommentWithoutTests || mergedResult.totalCount > 0)) {

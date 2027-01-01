@@ -53,16 +53,16 @@ describe('summary HTML escaping', () => {
       expect(html).toContain('breakout &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&#10;&#10;[fake success]')
       expect(html).toContain('literal &amp;lt;img src=x&amp;gt; &amp; ordinary &lt;value&gt;')
       expect(html).toContain('ordinary test')
-      expect(html).toContain('<strong>check | suite &lt;img src=x&gt;</strong>')
+      expect(html).toContain('<strong><code>check | suite &lt;img src=x&gt;</code></strong>')
       expect(html).not.toContain('<img')
-      if (groupSuite) expect(html).toContain('<em>nested &lt;b&gt;suite&lt;/b&gt;</em>')
+      if (groupSuite) expect(html).toContain('<em><code>nested &lt;b&gt;suite&lt;/b&gt;</code></em>')
     }
-    expect(buildTable(table)).toContain('<td>check | suite &lt;img src=x&gt;</td>')
-    expect(buildTable(flaky)).toContain('<td>flaky &lt;img src=x&gt;</td>')
+    expect(buildTable(table)).toContain('<td><code>check | suite &lt;img src=x&gt;</code></td>')
+    expect(buildTable(flaky)).toContain('<td><code>flaky &lt;img src=x&gt;</code></td>')
     expect(buildTable(flaky)).not.toContain('<img')
     for (const html of [jobSummary, comment]) {
       expect(html).toContain(
-        '<a href="https://github.com/owner/repo/runs/123">View check | suite &lt;img src=x&gt;</a>'
+        '<a href="https://github.com/owner/repo/runs/123">View <code>check | suite &lt;img src=x&gt;</code></a>'
       )
     }
     expect(result.globalAnnotations.map(annotation => annotation.title)).toEqual(originalTitles)

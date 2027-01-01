@@ -1595,10 +1595,10 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
         {data: 'Test', header: true},
         {data: 'Retries', header: true}
       ],
-      [{data: '<strong>checkName</strong>', colspan: '2'}],
+      [{data: '<strong><code>checkName</code></strong>', colspan: '2'}],
       // alwaysFails and alwaysErrors kept failing on every rerun: they are failures, not flaky
-      ['RerunTest.passesAfterError', '1'],
-      ['RerunTest.passesAfterFailure', '1']
+      ['<code>RerunTest.passesAfterError</code>', '1'],
+      ['<code>RerunTest.passesAfterFailure</code>', '1']
     ])
   })
 
@@ -2642,9 +2642,9 @@ describe('ungrouped reports', () => {
     )
     const [, detailTable] = buildSummaryTables(ungroupTestResult(result), false, false, true, false, false, false, true)
     const titles = detailTable.slice(1).map(row => (typeof row[0] === 'string' ? row[0] : row[0].data))
-    expect(titles).toContain('<em>action.surefire.report.calc.CalcUtilsTest</em>')
+    expect(titles).toContain('<em><code>action.surefire.report.calc.CalcUtilsTest</code></em>')
     expect(result.globalAnnotations.length).toBeGreaterThan(0)
-    for (const annotation of result.globalAnnotations) expect(titles).toContain(annotation.title)
+    for (const annotation of result.globalAnnotations) expect(titles).toContain(`<code>${annotation.title}</code>`)
   })
 })
 

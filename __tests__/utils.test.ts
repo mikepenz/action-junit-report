@@ -1,5 +1,14 @@
-import {buildTable, escapeHtml, readTransformers, splitList, truncate, truncateBytes} from '../src/utils.js'
-import {describe, expect, it} from 'vitest'
+import {
+  buildTable,
+  escapeHtml,
+  codeText,
+  logInfo,
+  readTransformers,
+  splitList,
+  truncate,
+  truncateBytes
+} from '../src/utils.js'
+import {describe, expect, it, vi} from 'vitest'
 
 /**
  *   Copyright 2024 Mike Penz
@@ -50,6 +59,27 @@ describe('readTransformers', () => {
         replaceValue: '.t'
       }
     ])
+  })
+})
+
+describe('codeText', () => {
+  it('keeps the text within the code element', () => {
+    expect(codeText('a</code>@user\n\n$x$')).toBe('<code>a&lt;/code&gt;@user&#10;&#10;$x$</code>')
+  })
+})
+
+describe('logInfo', () => {
+  it.each([
+    ['a command at the start', '::add-mask::x', ': :add-mask::x'],
+    ['a command after a line break', 'a\r::add-mask::x\r\n::add-mask::y', 'a ::add-mask::x ::add-mask::y'],
+    ['the older command syntax', 'a ##[add-mask]x ###[add-mask]y', 'a ## [add-mask]x ### [add-mask]y'],
+    ['a command split by a control character', '##\u0000[add-mask]x', '## [add-mask]x'],
+    ['color codes', 'a\t\u001b[8mhidden\u009b0m', 'a\t[8mhidden0m']
+  ])('writes %s as text', (_, line, expected) => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    logInfo(line)
+    expect(write.mock.calls.map(call => call[0]).join('')).toBe(`${expected}\n`)
+    write.mockRestore()
   })
 })
 
