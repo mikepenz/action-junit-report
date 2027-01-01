@@ -111,13 +111,12 @@ export async function annotateTestResult(
   )
   const title = buildTitle(testResult, flakySummary)
 
-  logInfo(`ℹ️ - ${testResult.checkName} - ${title}`)
-
   const conclusion: 'success' | 'failure' = testResult.failed <= 0 ? 'success' : 'failure'
 
-  for (const annotation of annotations) {
-    logInfo(`   🧪 - ${annotation.path} | ${annotation.message.split('\n', 1)[0]}`)
-  }
+  logInfo([
+    `ℹ️ - ${testResult.checkName} - ${title}`,
+    ...annotations.map(annotation => `   🧪 - ${annotation.path} | ${annotation.message.split('\n', 1)[0]}`)
+  ])
 
   const octokit = github.getOctokit(token)
   if (annotateOnly) {

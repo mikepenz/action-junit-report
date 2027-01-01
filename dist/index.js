@@ -56843,6 +56843,7 @@ function getOctokit(token, options, ...additionalPlugins) {
 //# sourceMappingURL=github.js.map
 ;// ./lib/utils.js
 
+
 function retrieve(name, items, index, total) {
     if (total > 1) {
         if (items.length !== 0 && items.length !== total) {
@@ -56904,20 +56905,26 @@ function readTransformers(raw) {
         return [];
     }
 }
+/** Ends a stopped block. One per run: the runner masks it in the log, and the report is written before it exists */
+const LOG_STOP_TOKEN = __WEBPACK_EXTERNAL_MODULE_crypto_randomUUID__();
 /**
- * The only way to write to the log (enforced by the lint rules), as a line can contain report text. The runner splits
- * the log at `\r` and `\n`, runs a line starting with `::` as a command and a `##[` found anywhere in it, and its log
- * viewer reads other control characters, like color codes. Nothing of the line may be read as any of these.
+ * The only way to write to the log (enforced by the lint rules), as the text can be from a test report. The runner reads
+ * no command between these two lines, whatever its syntax:
+ * https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
+ * The commands of the action itself are ignored in there too, so nothing else may be written until it returns.
  */
-function logInfo(line) {
-    const text = line
-        .replace(/[\r\n]+/g, ' ')
-        // before `##[`, which a removed character would otherwise put together
-        .replace(/(?!\t)\p{Cc}/gu, '')
-        .replace(/##\[/g, '## [')
-        .replace(/^(\s*)::/, '$1: :');
-    // eslint-disable-next-line no-restricted-syntax
-    info(text);
+function logInfo(text) {
+    const lines = typeof text === 'string' ? [text] : text;
+    if (lines.length === 0)
+        return;
+    /* eslint-disable no-restricted-syntax */
+    info(`::stop-commands::${LOG_STOP_TOKEN}`);
+    for (const line of lines) {
+        // one line each, so report text never starts one (problem matchers still read them), and without color codes
+        info(line.replace(/[\r\n]+/g, ' ').replace(/(?!\t)\p{Cc}/gu, ''));
+    }
+    info(`::${LOG_STOP_TOKEN}::`);
+    /* eslint-enable no-restricted-syntax */
 }
 function applyTransformer(transformer, string) {
     const regExp = transformer.regex;
@@ -57168,11 +57175,11 @@ async function annotateTestResult(testResult, token, headSha, checkAnnotations, 
     // skipped tests are only listed in the detailed summary (include_skipped) unless passed tests are included
     const annotations = testResult.globalAnnotations.filter(annotation => (annotateNotice || annotation.annotation_level !== 'notice') && (includePassed || annotation.status !== 'skipped'));
     const title = buildTitle(testResult, flakySummary);
-    logInfo(`ℹ️ - ${testResult.checkName} - ${title}`);
     const conclusion = testResult.failed <= 0 ? 'success' : 'failure';
-    for (const annotation of annotations) {
-        logInfo(`   🧪 - ${annotation.path} | ${annotation.message.split('\n', 1)[0]}`);
-    }
+    logInfo([
+        `ℹ️ - ${testResult.checkName} - ${title}`,
+        ...annotations.map(annotation => `   🧪 - ${annotation.path} | ${annotation.message.split('\n', 1)[0]}`)
+    ]);
     const octokit = getOctokit(token);
     if (annotateOnly) {
         // only create annotaitons, no check
@@ -65994,8 +66001,6 @@ async function createTestCaseAnnotation(testcase, issue, failureIndex, totalFail
     }
     // optionally attach the prefix to the path
     resolvedPath = testFilesPrefix ? __WEBPACK_EXTERNAL_MODULE_path_join__(testFilesPrefix, resolvedPath) : resolvedPath;
-    const testTimeString = testTime > 0 ? ` ${testTime}s` : '';
-    logInfo(`   🧪 - ${resolvedPath}:${pos.line} | ${message.split('\n', 1)[0]}${testTimeString}`);
     return {
         path: resolvedPath,
         start_line: pos.line,
@@ -66208,6 +66213,9 @@ async function parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testc
         annotations
     };
 }
+function testCaseLogLine({ path, start_line, message, time }) {
+    return `   🧪 - ${path}:${start_line} | ${message.split('\n', 1)[0]}${time > 0 ? ` ${time}s` : ''}`;
+}
 /**
  * Copyright 2020 ScaCap
  * https://github.com/ScaCap/action-surefire-report/blob/master/utils.js#L113
@@ -66230,26 +66238,32 @@ includePassed = false, annotateNotice = false, checkRetries = false, excludeSour
     let time = 0;
     let foundFiles = 0;
     const budget = { remaining: maxTestCases, truncated: false };
-    for (const file of files) {
-        foundFiles++;
-        if (budget.remaining === 0) {
-            // limit reached: do not even read the remaining files
-            budget.truncated = true;
-            continue;
+    try {
+        for (const file of files) {
+            foundFiles++;
+            if (budget.remaining === 0) {
+                // limit reached: do not even read the remaining files
+                budget.truncated = true;
+                continue;
+            }
+            core_debug(`Parsing report file: ${file}`);
+            const testResult = await parseFile(file, suiteRegex, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, breadCrumbDelimiter, testFilesPrefix, transformer, followSymlink, annotationsLimit, truncateStackTraces, failOnParseError, globalAnnotations, resolveIgnoreClassname, includeSkipped, budget, reportFlaky, annotateFlaky, timeDecimalSeparator);
+            if (!testResult)
+                continue;
+            const { totalCount: c, skippedCount: s, failedCount: f, passedCount: p, retriedCount: r, flakyCount: fl, time: t } = testResult;
+            totalCount += c;
+            skipped += s;
+            failed += f;
+            passed += p;
+            retried += r;
+            flaky += fl;
+            time += t;
+            testResults.push(testResult);
         }
-        core_debug(`Parsing report file: ${file}`);
-        const testResult = await parseFile(file, suiteRegex, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, breadCrumbDelimiter, testFilesPrefix, transformer, followSymlink, annotationsLimit, truncateStackTraces, failOnParseError, globalAnnotations, resolveIgnoreClassname, includeSkipped, budget, reportFlaky, annotateFlaky, timeDecimalSeparator);
-        if (!testResult)
-            continue;
-        const { totalCount: c, skippedCount: s, failedCount: f, passedCount: p, retriedCount: r, flakyCount: fl, time: t } = testResult;
-        totalCount += c;
-        skipped += s;
-        failed += f;
-        passed += p;
-        retried += r;
-        flaky += fl;
-        time += t;
-        testResults.push(testResult);
+    }
+    finally {
+        // also when parsing fails, to see how far it got
+        logInfo(globalAnnotations.map(testCaseLogLine));
     }
     if (budget.truncated) {
         warning(`⚠️ 'max_test_cases' (${maxTestCases}) reached for '${reportPaths}': remaining test cases were not parsed, totals and conclusion may be incomplete`);

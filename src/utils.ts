@@ -1,4 +1,5 @@
 import * as core from '@actions/core'
+import {randomUUID} from 'crypto'
 import {Transformer} from './testParser.js'
 import {SummaryTableRow} from './types.js'
 
@@ -60,20 +61,27 @@ export function readTransformers(raw: string | undefined): Transformer[] {
   }
 }
 
+/** Ends a stopped block. One per run: the runner masks it in the log, and the report is written before it exists */
+const LOG_STOP_TOKEN = randomUUID()
+
 /**
- * The only way to write to the log (enforced by the lint rules), as a line can contain report text. The runner splits
- * the log at `\r` and `\n`, runs a line starting with `::` as a command and a `##[` found anywhere in it, and its log
- * viewer reads other control characters, like color codes. Nothing of the line may be read as any of these.
+ * The only way to write to the log (enforced by the lint rules), as the text can be from a test report. The runner reads
+ * no command between these two lines, whatever its syntax:
+ * https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
+ * The commands of the action itself are ignored in there too, so nothing else may be written until it returns.
  */
-export function logInfo(line: string): void {
-  const text = line
-    .replace(/[\r\n]+/g, ' ')
-    // before `##[`, which a removed character would otherwise put together
-    .replace(/(?!\t)\p{Cc}/gu, '')
-    .replace(/##\[/g, '## [')
-    .replace(/^(\s*)::/, '$1: :')
-  // eslint-disable-next-line no-restricted-syntax
-  core.info(text)
+export function logInfo(text: string | string[]): void {
+  const lines = typeof text === 'string' ? [text] : text
+  if (lines.length === 0) return
+
+  /* eslint-disable no-restricted-syntax */
+  core.info(`::stop-commands::${LOG_STOP_TOKEN}`)
+  for (const line of lines) {
+    // one line each, so report text never starts one (problem matchers still read them), and without color codes
+    core.info(line.replace(/[\r\n]+/g, ' ').replace(/(?!\t)\p{Cc}/gu, ''))
+  }
+  core.info(`::${LOG_STOP_TOKEN}::`)
+  /* eslint-enable no-restricted-syntax */
 }
 
 export function applyTransformer(transformer: Transformer, string: string): string {

@@ -228,6 +228,42 @@ jobs:
           check "Nested JUnit Test Report" "$NESTED" "3/3/0/0/0"
           exit $status
 
+      # The runner reads commands from the log of a step, and text of a test report must never be one of them. Only a real
+      # runner can prove that, so the report tries it. `&#13;` and `&#10;` are line breaks.
+      - name: Write a report which tries to run commands
+        run: |
+          cat > "$RUNNER_TEMP/commands.xml" <<'XML'
+          <testsuite name="##[set-output name=injected_suite]x">
+            <testcase classname="a" name="##[set-output name=injected_name]x"/>
+            <testcase classname="b" name="cr&#13;::set-output name=injected_cr::x"/>
+            <testcase classname="c" name="lf" file="f&#10;::set-output name=injected_lf::x" line="1"/>
+            <testcase classname="d" name="##[stop-commands]report-token"/>
+          </testsuite>
+          XML
+
+      - name: Test a report which tries to run commands
+        id: commands
+        uses: ./
+        with:
+          report_paths: ${{ runner.temp }}/commands.xml
+          include_passed: true
+          group_reports: false
+          annotate_only: true
+          job_summary: false
+
+      # also fails if the action leaves the commands stopped, or the report does
+      - name: Commands are still read after the action
+        id: after
+        run: echo "::set-output name=read::yes"
+
+      - name: No command of the report was read
+        env:
+          OUTPUTS: ${{ toJSON(steps.commands.outputs) }}
+          READ_AFTER: ${{ steps.after.outputs.read }}
+        run: |
+          echo "$OUTPUTS" | jq -e '.total == "4" and ([keys[] | select(startswith("injected"))] == [])'
+          test "$READ_AFTER" = yes
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
