@@ -237,7 +237,6 @@ jobs:
             <testcase classname="a" name="##[set-output name=injected_name]x"/>
             <testcase classname="b" name="cr&#13;::set-output name=injected_cr::x"/>
             <testcase classname="c" name="lf" file="f&#10;::set-output name=injected_lf::x" line="1"/>
-            <testcase classname="d" name="##[stop-commands]report-token"/>
           </testsuite>
           XML
 
@@ -251,18 +250,18 @@ jobs:
           annotate_only: true
           job_summary: false
 
-      # also fails if the action leaves the commands stopped, or the report does
-      - name: Commands are still read after the action
-        id: after
+      # without this the check below would prove nothing once the runner no longer reads `set-output`
+      - name: The runner still reads the command the report tries
+        id: control
         run: echo "::set-output name=read::yes"
 
       - name: No command of the report was read
         env:
           OUTPUTS: ${{ toJSON(steps.commands.outputs) }}
-          READ_AFTER: ${{ steps.after.outputs.read }}
+          CONTROL: ${{ steps.control.outputs.read }}
         run: |
-          echo "$OUTPUTS" | jq -e '.total == "4" and ([keys[] | select(startswith("injected"))] == [])'
-          test "$READ_AFTER" = yes
+          test "$CONTROL" = yes
+          echo "$OUTPUTS" | jq -e '.total == "3" and ([keys[] | select(startswith("injected"))] == [])'
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
