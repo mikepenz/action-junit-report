@@ -54,10 +54,26 @@ export function readTransformers(raw: string | undefined): Transformer[] {
     }
     return transformers
   } catch (error: unknown) {
-    core.info(`⚠️ Transformers provided, but they couldn't be parsed. Fallback to Defaults. (${error})`)
+    logInfo(`⚠️ Transformers provided, but they couldn't be parsed. Fallback to Defaults. (${error})`)
     core.debug(`  Provided input: ${raw}`)
     return []
   }
+}
+
+/**
+ * The only way to write to the log (enforced by the lint rules), as a line can contain report text. The runner splits
+ * the log at `\r` and `\n`, runs a line starting with `::` as a command and a `##[` found anywhere in it, and its log
+ * viewer reads other control characters, like color codes. Nothing of the line may be read as any of these.
+ */
+export function logInfo(line: string): void {
+  const text = line
+    .replace(/[\r\n]+/g, ' ')
+    // before `##[`, which a removed character would otherwise put together
+    .replace(/(?!\t)\p{Cc}/gu, '')
+    .replace(/##\[/g, '## [')
+    .replace(/^(\s*)::/, '$1: :')
+  // eslint-disable-next-line no-restricted-syntax
+  core.info(text)
 }
 
 export function applyTransformer(transformer: Transformer, string: string): string {
@@ -144,6 +160,15 @@ export function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/\r/g, '&#13;')
     .replace(/\n/g, '&#10;')
+}
+
+/**
+ * Text for the summary and the comment which can contain report text. GitHub reads the text of the HTML: it links
+ * mentions, issues, commits and URLs, and renders math and emoji. It reads nothing inside of `<code>` and `<pre>`,
+ * so report text must only ever be put into one of them.
+ */
+export function codeText(value: string): string {
+  return `<code>${escapeHtml(value)}</code>`
 }
 
 /**

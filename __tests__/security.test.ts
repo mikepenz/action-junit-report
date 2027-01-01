@@ -1,9 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import * as core from '@actions/core'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import * as parser from 'xml-js'
-import {parseFile, resolveFileAndLine, resolvePath} from '../src/testParser.js'
+import {parseFile, resolveFileAndLine, resolvePath, type TestResult} from '../src/testParser.js'
+import {annotateTestResult, attachComment, attachSummary} from '../src/annotator.js'
+import {buildSummaryTables} from '../src/table.js'
 
 vi.mock('xml-js', {spy: true})
 
@@ -39,6 +42,45 @@ describe('workflow command injection', () => {
     expect(lines.filter(l => l.includes('stop-commands')).every(l => l.startsWith('   '))).toBe(true)
   })
 
+  it('never lets the runner read a command out of report text', async () => {
+    const report = path.join(dir, 'report.xml')
+    fs.writeFileSync(
+      report,
+      `<testsuite name="s" tests="3" failures="3">
+        <testcase name="a" classname="c.T"><failure message="##[add-mask]a ###[add-mask]b">trace</failure></testcase>
+        <testcase name="b" classname="c.T"><failure message="m&#13;::add-mask::c">trace</failure></testcase>
+        <testcase name="c" file="x&#10;::set-output name=d::e" line="1"><failure message="m">trace</failure></testcase>
+      </testsuite>`
+    )
+    const suite = await parseFile(report)
+    const testResult: TestResult = {
+      checkName: 'check ##[add-mask]f\r::add-mask::g\n::add-mask::h',
+      summary: '',
+      totalCount: 3,
+      skipped: 0,
+      failed: 3,
+      passed: 0,
+      retried: 0,
+      flaky: 0,
+      time: 0,
+      foundFiles: 1,
+      globalAnnotations: suite!.globalAnnotations,
+      testResults: []
+    }
+    await annotateTestResult(testResult, 'token', 'sha', true, true, false, false, 'job')
+    // the note about a check without annotations
+    buildSummaryTables([{...testResult, globalAnnotations: []}], false, false, false, false, false, false)
+
+    // the runner ends a line at \r or \n, and runs `##[` wherever it is in a line. `::debug::` and the
+    // `::error ` of the annotations are the commands of the action itself, which escape their content
+    const lines = output
+      .join('')
+      .split(/[\r\n]+/)
+      .filter(l => l && !l.startsWith('::debug::') && !l.startsWith('::error '))
+    expect(lines.filter(l => l.includes('add-mask') || l.includes('set-output')).length).toBeGreaterThan(5)
+    expect(lines.filter(l => l.startsWith('::') || l.includes('##['))).toStrictEqual([])
+  })
+
   it('does not echo parser output beyond a short single line on parse errors', async () => {
     const report = path.join(dir, 'broken.xml')
     fs.writeFileSync(report, `<testsuite><a></b>\nSECRET-CONTENT ${'x'.repeat(500)}`)
@@ -48,6 +90,82 @@ describe('workflow command injection', () => {
     const text = output.join('')
     expect(text).not.toContain('SECRET-CONTENT')
     expect(text).not.toContain('x'.repeat(200))
+  })
+})
+
+describe('report text in the summary and the comment', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+  })
+
+  it('is only ever inside of code, where GitHub reads nothing', async () => {
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    vi.stubEnv('GITHUB_REPOSITORY', 'o/r')
+    vi.spyOn(core.summary, 'write').mockResolvedValue(core.summary)
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ajr-sec-'))
+    const report = path.join(dir, 'report.xml')
+    // every text of the report is marked with REPORT
+    fs.writeFileSync(
+      report,
+      `<testsuite name="REPORT-suite"><testsuite name="REPORT-nested">
+        <testcase name="REPORT-failed" classname="REPORT.Class"><failure message="REPORT-message">REPORT-trace</failure></testcase>
+        <testcase name="REPORT-passed" classname="REPORT.Class"/>
+        <testcase name="REPORT-flaky" classname="REPORT.Class"><flakyFailure message="REPORT-rerun"/></testcase>
+      </testsuite></testsuite>`
+    )
+    const suite = await parseFile(report, '', true, false, false, [], '{{SUITE_NAME}} {{TEST_NAME}}')
+    fs.rmSync(dir, {recursive: true, force: true})
+    const testResult: TestResult = {
+      checkName: 'REPORT-check',
+      summary: '',
+      totalCount: 3,
+      skipped: 0,
+      failed: 1,
+      passed: 2,
+      retried: 1,
+      flaky: 1,
+      time: 0,
+      foundFiles: 1,
+      globalAnnotations: suite!.globalAnnotations,
+      testResults: [suite!]
+    }
+    const createComment = vi.fn()
+    const octokit = {rest: {issues: {createComment}}} as unknown as Parameters<typeof attachComment>[0]
+
+    for (const groupSuite of [false, true]) {
+      for (const failedLogs of [false, true]) {
+        const [table, details, flaky, failures] = buildSummaryTables(
+          [testResult],
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          groupSuite,
+          true,
+          true,
+          false,
+          true,
+          failedLogs
+        )
+        const checks = [{name: 'REPORT-link', url: 'https://example.com'}]
+        await attachComment(octokit, ['check'], false, table, details, flaky, checks, '1', failures)
+        const comment: string = createComment.mock.lastCall![0].body
+        for (const text of ['REPORT-check', 'REPORT-link', 'REPORT-nested', 'REPORT-failed', 'REPORT-flaky']) {
+          expect(comment).toContain(text)
+        }
+        // a blank line ends a block of HTML, what follows it is read as Markdown, also within `<pre>`
+        expect(failures()).not.toMatch(/\n[ \t]*\n/)
+        core.summary.emptyBuffer()
+        await attachSummary(table, details, flaky, checks, undefined, failures())
+        for (const html of [comment, core.summary.stringify()]) {
+          expect(html).toContain('REPORT-link')
+          expect(html.replace(/<(code|pre)>[^]*?<\/\1>/g, '')).not.toContain('REPORT')
+        }
+      }
+    }
   })
 })
 

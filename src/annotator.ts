@@ -1,7 +1,7 @@
 import * as core from '@actions/core'
 import {Annotation, TestResult} from './testParser.js'
 import * as github from '@actions/github'
-import {buildLink, buildList, buildTable, escapeHtml, truncate, truncateBytes} from './utils.js'
+import {buildLink, buildList, buildTable, codeText, truncate, truncateBytes, logInfo} from './utils.js'
 import {SummaryTableRow} from './types.js'
 
 type GitHub = ReturnType<typeof github.getOctokit>
@@ -60,7 +60,7 @@ export async function findRunningJobCheckRunId(octokit: GitHub): Promise<number 
       `Found ${matches.length} in progress jobs on runner '${runnerName}' in run ${runId}, expected exactly one`
     )
   } catch (error) {
-    core.info(
+    logInfo(
       `ℹ️ Could not look up the running job (${error}), using 'job_name' instead. Grant 'actions: read' to find the job without 'job_name'.`
     )
   }
@@ -111,12 +111,12 @@ export async function annotateTestResult(
   )
   const title = buildTitle(testResult, flakySummary)
 
-  core.info(`ℹ️ - ${testResult.checkName} - ${title}`)
+  logInfo(`ℹ️ - ${testResult.checkName} - ${title}`)
 
   const conclusion: 'success' | 'failure' = testResult.failed <= 0 ? 'success' : 'failure'
 
   for (const annotation of annotations) {
-    core.info(`   🧪 - ${annotation.path} | ${annotation.message.split('\n', 1)[0]}`)
+    logInfo(`   🧪 - ${annotation.path} | ${annotation.message.split('\n', 1)[0]}`)
   }
 
   const octokit = github.getOctokit(token)
@@ -168,14 +168,14 @@ export async function annotateTestResult(
       const checkUrl = `${github.context.serverUrl}/${github.context.repo.owner}/${github.context.repo.repo}/runs/${check_run_id}`
 
       if (checkAnnotations) {
-        core.info(`ℹ️ - ${testResult.checkName} - Updating checks (Annotations: ${annotations.length})`)
+        logInfo(`ℹ️ - ${testResult.checkName} - Updating checks (Annotations: ${annotations.length})`)
         // the first update also sets the title and summary, so it has to be sent even without annotations
         for (let i = 0; i === 0 || i < annotations.length; i = i + MAX_ANNOTATIONS_PER_REQUEST) {
           const sliced = annotations.slice(i, i + MAX_ANNOTATIONS_PER_REQUEST)
           await updateChecks(octokit, check_run_id, title, testResult.summary, sliced)
         }
       } else {
-        core.info(`ℹ️ - ${testResult.checkName} - Updating checks (disabled annotations)`)
+        logInfo(`ℹ️ - ${testResult.checkName} - Updating checks (disabled annotations)`)
         await updateChecks(octokit, check_run_id, title, testResult.summary, [])
       }
 
@@ -202,7 +202,7 @@ export async function annotateTestResult(
 
       core.debug(JSON.stringify(createCheckRequest, null, 2))
 
-      core.info(`ℹ️ - ${testResult.checkName} - Creating check (Annotations: ${adjustedAnnotations.length})`)
+      logInfo(`ℹ️ - ${testResult.checkName} - Creating check (Annotations: ${adjustedAnnotations.length})`)
       const checkResponse = await octokit.rest.checks.create(createCheckRequest)
 
       // the remaining annotations are appended by updating the created check
@@ -275,7 +275,7 @@ export async function attachSummary(
   // Add check links to the job summary if any checks were created
   if (checkInfos.length > 0) {
     const links = checkInfos.map(checkInfo => {
-      return buildLink(`View ${escapeHtml(checkInfo.name)}`, checkInfo.url)
+      return buildLink(`View ${codeText(checkInfo.name)}`, checkInfo.url)
     })
     core.summary.addList(links)
   }
@@ -320,7 +320,7 @@ export async function attachComment(
   let footer = ''
   if (checkInfos.length > 0) {
     const links = checkInfos.map(checkInfo => {
-      return buildLink(`View ${escapeHtml(checkInfo.name)}`, checkInfo.url)
+      return buildLink(`View ${codeText(checkInfo.name)}`, checkInfo.url)
     })
     footer += buildList(links) + SECTION_SEPARATOR
   }

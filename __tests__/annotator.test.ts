@@ -135,7 +135,7 @@ describe('attachComment', () => {
     expect(body.startsWith('<table><tr><td>check</td><td>3000 ran</td></tr></table>')).toBe(true)
     expect(body).toContain('<td>Test.test0</td>')
     expect(body).toMatch(/… \d+ more rows not shown \(size limit\)/)
-    expect(body).toContain('View check')
+    expect(body).toContain('View <code>check</code>')
     expect(body.endsWith(buildCommentIdentifier(['check']))).toBe(true)
   })
 
@@ -161,7 +161,7 @@ describe('attachComment', () => {
     expect(body.length).toBeLessThanOrEqual(65536)
     expect(body).toContain('FAILED SECTION')
     expect(body).toContain('<td colspan="2"><em>… ')
-    expect(body).toContain('View check4')
+    expect(body).toContain('View <code>check4</code>')
     expect(body.endsWith(buildCommentIdentifier(['check']))).toBe(true)
   })
 

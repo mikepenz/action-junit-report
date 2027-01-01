@@ -257,6 +257,8 @@ A full set list of possible output values for this action.
 | `outputs.flaky_summary`    | The full table with all flaky results in a summary. In html format (as also constructed by GitHub for the summary). |
 | `outputs.report_url`       | The URL(s) to the test report(s). If multiple reports are created, they are separated by newlines.                  |
 
+The summary outputs contain text of the test reports. Pass them to a `run:` step through `env:`, never insert them with `${{ }}`, which would run that text as part of the script.
+
 ### Check shown under another workflow
 
 When several workflows run for the same commit (for example `CI`, `CodeQL` and `Dependency Review` on a pull request), the check runs created by this action can show up under one of the *other* workflows. GitHub adds every check run created through the Checks API to the oldest check suite of the `github-actions` app for that commit, and the API offers no way to choose a suite ([discussion](https://github.com/orgs/community/discussions/24616)). Which workflow wins depends on which one starts first, so it only happens sometimes.

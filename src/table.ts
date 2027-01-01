@@ -1,7 +1,6 @@
-import * as core from '@actions/core'
 import {SummaryTableRow} from './types.js'
 import {ActualTestResult, Annotation, TestResult} from './testParser.js'
-import {escapeHtml, toFormatedTime} from './utils.js'
+import {escapeHtml, codeText, logInfo, toFormatedTime} from './utils.js'
 
 export function buildSummaryTables(
   testResults: TestResult[],
@@ -90,7 +89,7 @@ export function buildSummaryTables(
   const colspan = includeTimeInSummary ? '3' : '2'
   for (const testResult of testResults) {
     const row = [
-      escapeHtml(testResult.checkName),
+      codeText(testResult.checkName),
       includeEmptyInSummary || testResult.totalCount > 0 ? `${testResult.totalCount} ran` : ``,
       includeEmptyInSummary || testResult.passed > 0
         ? `${testResult.passed} ${passedIcon}${flakyNote(testResult)}`
@@ -117,7 +116,7 @@ export function buildSummaryTables(
 
     if (annotations.length === 0 && failures.length === 0) {
       if (!includePassed) {
-        core.info(
+        logInfo(
           `⚠️ No annotations found for ${testResult.checkName}. If you want to include passed results in this table please configure 'include_passed' as 'true'`
         )
       }
@@ -127,7 +126,7 @@ export function buildSummaryTables(
     } else {
       if (detailedSummary) {
         const headingIndex = detailsTable.length
-        detailsTable.push([{data: `<strong>${escapeHtml(testResult.checkName)}</strong>`, colspan}])
+        detailsTable.push([{data: `<strong>${codeText(testResult.checkName)}</strong>`, colspan}])
         if (!groupSuite) {
           for (const annotation of detailAnnotations) {
             // Skip passed tests (including flaky ones) in details table when includePassed is false
@@ -136,7 +135,7 @@ export function buildSummaryTables(
               continue
             }
             const detailsRow = [
-              escapeHtml(annotation.title),
+              codeText(annotation.title),
               `${
                 annotation.status === 'success'
                   ? passedDetailIcon
@@ -179,9 +178,9 @@ export function buildSummaryTables(
         // and one that passed every time it ran is not flaky
         const flakyAnnotations = annotations.filter(annotation => annotation.flaky)
         if (flakyAnnotations.length > 0) {
-          flakyTable.push([{data: `<strong>${escapeHtml(testResult.checkName)}</strong>`, colspan}])
+          flakyTable.push([{data: `<strong>${codeText(testResult.checkName)}</strong>`, colspan}])
           for (const annotation of flakyAnnotations) {
-            const flakyRow = [escapeHtml(annotation.title), `${annotation.retries}`]
+            const flakyRow = [codeText(annotation.title), `${annotation.retries}`]
             if (includeTimeInSummary) {
               flakyRow.push(toFormatedTime(annotation.time))
             }
@@ -222,7 +221,7 @@ function buildFailedSection(
   let used = header.length
   for (const [checkName, [first]] of groups) {
     if (checkName.length > budget) break
-    const context = `<strong>${escapeHtml(checkName)}</strong> › `
+    const context = `<strong>${codeText(checkName)}</strong> › `
     const testTitle = buildFailedTitle(first, includeTimeInSummary, budget - context.length)
     if (testTitle === undefined) break
     const title = context + testTitle
@@ -259,7 +258,8 @@ function buildFailedLogs(failures: Annotation[], budget: number): string | undef
   for (const failure of failures) {
     for (const part of [failure.message, failure.raw_details]) {
       if (!part || seen.has(part)) continue
-      const separator = logs ? '\n\n' : ''
+      // encoded, as a blank line ends the HTML block: GitHub would read what follows it as Markdown
+      const separator = logs ? '&#10;&#10;' : ''
       if (logs.length + separator.length + part.length > budget) return undefined
       const escaped = escapeHtml(part)
       if (logs.length + separator.length + escaped.length > budget) return undefined
@@ -315,10 +315,7 @@ function buildFailedTitle(first: Annotation, includeTimeInSummary: boolean, budg
   if (!prefix && className && normalizedTitle.startsWith(`${className}.`)) prefix = className
   const testName = prefix ? baseTitle.slice(prefix.length + 1) : baseTitle
   if (first.path.length + testName.length > budget) return undefined
-  const name = [first.path, testName]
-    .filter(Boolean)
-    .map(part => `<code>${escapeHtml(part)}</code>`)
-    .join(' › ')
+  const name = [first.path, testName].filter(Boolean).map(codeText).join(' › ')
   return name + (includeTimeInSummary ? ` <i>(${toFormatedTime(first.time) || '0ms'})</i>` : '')
 }
 
@@ -342,10 +339,10 @@ function appendDetailsTable(
       !(excludeFailed && annotation.status === 'failure')
   )
   if (annotations.length > 0) {
-    detailsTable.push([{data: `<em>${escapeHtml(testResult.name)}</em>`, colspan}])
+    detailsTable.push([{data: `<em>${codeText(testResult.name)}</em>`, colspan}])
     for (const annotation of annotations) {
       const row = [
-        escapeHtml(annotation.title),
+        codeText(annotation.title),
         `${
           annotation.status === 'success'
             ? passedDetailIcon
