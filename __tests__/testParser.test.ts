@@ -7,7 +7,8 @@ import {
   resolveFileAndLine,
   resolvePath,
   Transformer,
-  ungroupTestResult
+  ungroupTestResult,
+  parseTime
 } from '../src/testParser.js'
 import {buildSummaryTables} from '../src/table.js'
 import {afterAll, describe, expect, it} from 'vitest'
@@ -758,6 +759,30 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
     expect(skippedCount).toBe(10)
     expect(filtered.length).toBe(6)
     expect(notice.length).toBe(0)
+  })
+
+  it('should parse the time of tests that take over 1000 seconds in Maven Surefire', async () => {
+    const testResult = await parseFile('test_results/maven_surefire_long/TEST-demo.MigrationTest.xml', '*', true)
+    expect(testResult).toBeDefined()
+    const {time, globalAnnotations} = testResult!!
+
+    expect(time).toBeCloseTo(1234.754, 3)
+    expect(globalAnnotations.map(annotation => annotation.time)).toStrictEqual([0.254, 1234.5])
+  })
+
+  it.each([
+    ['.', '1,234.5', 1234.5],
+    ['.', '1,234', 1234],
+    ['.', '1,234,567.89', 1234567.89],
+    ['.', '1234.5', 1234.5],
+    ['.', '1.5E-4', 0.00015],
+    ['.', '', 0],
+    ['.', 'n/a', 0],
+    [',', '1.234,5', 1234.5],
+    [',', '1,234', 1.234],
+    [',', '0,005', 0.005]
+  ] as const)('should parse a time with "%s" as decimal separator: "%s"', async (separator, value, expected) => {
+    expect(parseTime(value, separator)).toBe(expected)
   })
 
   it('should count tests disabled in GoogleTest as skipped', async () => {

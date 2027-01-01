@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="outer">
+    <testsuite name="inner">
+      <testcase name="migratesAllCustomers" classname="demo.MigrationTest" time="1.234,5"/>
+    </testsuite>
+  </testsuite>
+</testsuites>

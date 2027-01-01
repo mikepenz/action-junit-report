@@ -84,6 +84,11 @@ export async function run(): Promise<void> {
     const truncateStackTraces = core.getBooleanInput('truncate_stack_traces')
     const resolveIgnoreClassname = core.getBooleanInput('resolve_ignore_classname')
     const annotateFlaky = core.getBooleanInput('annotate_flaky')
+    const timeDecimalSeparator = core.getInput('time_decimal_separator') || '.'
+    if (timeDecimalSeparator !== '.' && timeDecimalSeparator !== ',') {
+      core.setFailed(`❌ Invalid 'time_decimal_separator': '${timeDecimalSeparator}', expected '.' or ','`)
+      return
+    }
 
     if (excludeSources.length === 0) {
       excludeSources = ['/build/', '/__pycache__/']
@@ -136,7 +141,8 @@ export async function run(): Promise<void> {
         excludeReportPaths,
         maxTestCases,
         flakySummary,
-        annotateFlaky
+        annotateFlaky,
+        timeDecimalSeparator
       )
       mergedResult.totalCount += testResult.totalCount
       mergedResult.skipped += testResult.skipped
