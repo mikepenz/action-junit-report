@@ -51,19 +51,24 @@ describe('main', () => {
     }
   })
 
-  it('should read test times as English by default', async () => {
+  it('should read test times with a decimal point by default', async () => {
     const {time} = await runAction({report_paths: 'test_results/maven_surefire_long/*.xml'})
     expect(time).toBeCloseTo(1234.754, 3)
   })
 
-  it('should read test times, also of nested suites, in the time_locale', async () => {
-    const {time} = await runAction({report_paths: 'test_results/time_locale/de.xml', time_locale: 'de'})
+  it('should read test times, also of nested suites, with the time_decimal_separator', async () => {
+    const {time} = await runAction({
+      report_paths: 'test_results/decimal_comma/report.xml',
+      time_decimal_separator: ','
+    })
     expect(time).toBe(1234.5)
   })
 
-  it('should fail on an unknown time_locale', async () => {
-    await startAction({report_paths: REPORTS, time_locale: 'english'})
-    await vi.waitFor(() => expect(outputs.setFailed).toHaveBeenCalledWith(expect.stringContaining('time_locale')))
+  it('should fail on an unknown time_decimal_separator', async () => {
+    await startAction({report_paths: REPORTS, time_decimal_separator: ';'})
+    await vi.waitFor(() =>
+      expect(outputs.setFailed).toHaveBeenCalledWith(expect.stringContaining('time_decimal_separator'))
+    )
     expect(outputs.setOutput).not.toHaveBeenCalled()
   })
 

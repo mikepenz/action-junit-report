@@ -183,10 +183,10 @@ inputs:
     description: 'Report a flaky test (one that failed and then passed on a retry) as a warning annotation with the failure of its last failed attempt. The test still counts as passed. It is listed in the flaky summary when flaky_summary is enabled. Works with check_retries and with the reruns of Maven Surefire.'
     required: false
     default: 'false'
-  time_locale:
-    description: 'Locale of the numbers in the time attributes of the reports, such as en (1,234.5) or de (1.234,5). Applies to all report_paths entries.'
+  time_decimal_separator:
+    description: 'Decimal sign of the time attributes in the reports, either . or , (the other one then only groups digits). Applies to all report_paths entries.'
     required: false
-    default: 'en'
+    default: '.'
   resolve_ignore_classname:
     description: 'Force ignore test case classname from the xml report (This can help fix issues with some tools/languages)'
     required: false

@@ -10,7 +10,6 @@ import {
   ungroupTestResult,
   parseTime
 } from '../src/testParser.js'
-import {numberSigns} from '../src/utils.js'
 import {buildSummaryTables} from '../src/table.js'
 import {afterAll, describe, expect, it} from 'vitest'
 import * as fs from 'fs'
@@ -772,18 +771,18 @@ action.surefire.report.email.InvalidEmailAddressException: Invalid email address
   })
 
   it.each([
-    ['en', '1,234.5', 1234.5],
-    ['en', '1,234', 1234],
-    ['en', '1,234,567.89', 1234567.89],
-    ['en', '1234.5', 1234.5],
-    ['en', '1.5E-4', 0.00015],
-    ['en', '', 0],
-    ['en', 'n/a', 0],
-    ['de', '1.234,5', 1234.5],
-    ['de', '1,234', 1.234],
-    ['de', '0,005', 0.005]
-  ])('should parse a time in locale %s: "%s"', async (locale, value, expected) => {
-    expect(parseTime(value, numberSigns(locale))).toBe(expected)
+    ['.', '1,234.5', 1234.5],
+    ['.', '1,234', 1234],
+    ['.', '1,234,567.89', 1234567.89],
+    ['.', '1234.5', 1234.5],
+    ['.', '1.5E-4', 0.00015],
+    ['.', '', 0],
+    ['.', 'n/a', 0],
+    [',', '1.234,5', 1234.5],
+    [',', '1,234', 1.234],
+    [',', '0,005', 0.005]
+  ] as const)('should parse a time with "%s" as decimal separator: "%s"', async (separator, value, expected) => {
+    expect(parseTime(value, separator)).toBe(expected)
   })
 
   it('should count tests disabled in GoogleTest as skipped', async () => {

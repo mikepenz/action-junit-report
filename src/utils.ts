@@ -36,25 +36,6 @@ export function splitList(items: string[]): string[] {
     .filter(item => item !== '')
 }
 
-export interface NumberSigns {
-  group: string
-  decimal: string
-}
-
-export const ENGLISH_SIGNS: NumberSigns = {group: ',', decimal: '.'}
-
-/** The grouping and decimal signs of a locale. Throws if the locale is unknown */
-export function numberSigns(locale: string): NumberSigns {
-  // `Intl` would silently use the locale of the runner for an unknown one, like `english`
-  if (Intl.NumberFormat.supportedLocalesOf(locale).length === 0) {
-    throw new Error(`Unknown locale: ${locale}`)
-  }
-  // large enough to be grouped in every locale
-  const parts = new Intl.NumberFormat(locale).formatToParts(1234567.8)
-  const sign = (type: 'group' | 'decimal'): string => parts.find(part => part.type === type)?.value ?? ''
-  return {group: sign('group'), decimal: sign('decimal')}
-}
-
 /**
  * Reads in the configuration from the JSON file
  */

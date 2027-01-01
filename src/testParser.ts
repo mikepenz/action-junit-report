@@ -3,7 +3,9 @@ import {Glob, glob} from 'glob/raw'
 import * as fs from 'fs'
 import * as parser from 'xml-js'
 import * as pathHelper from 'path'
-import {applyTransformer, ENGLISH_SIGNS, NumberSigns, removePrefix} from './utils.js'
+import {applyTransformer, removePrefix} from './utils.js'
+
+export type DecimalSeparator = '.' | ','
 
 export interface ActualTestResult {
   name: string
@@ -524,7 +526,7 @@ export async function parseFile(
   budget: ParseBudget = {remaining: -1, truncated: false},
   reportFlaky = false,
   annotateFlaky = false,
-  timeSigns = ENGLISH_SIGNS
+  timeDecimalSeparator: DecimalSeparator = '.'
 ): Promise<ActualTestResult | undefined> {
   core.debug(`Parsing file ${file}`)
 
@@ -584,7 +586,7 @@ export async function parseFile(
     budget,
     reportFlaky,
     annotateFlaky,
-    timeSigns
+    timeDecimalSeparator
   )
 
   if (testResult !== undefined) {
@@ -707,7 +709,7 @@ async function parseSuite(
   budget: ParseBudget = {remaining: -1, truncated: false},
   reportFlaky = false,
   annotateFlaky = false,
-  timeSigns = ENGLISH_SIGNS
+  timeDecimalSeparator: DecimalSeparator = '.'
 ): Promise<ActualTestResult | undefined> {
   if (!suite) {
     // not a valid suite, return fast
@@ -762,7 +764,7 @@ async function parseSuite(
       includeSkipped,
       reportFlaky,
       annotateFlaky,
-      timeSigns
+      timeDecimalSeparator
     )
 
     // expand global annotations array
@@ -810,7 +812,7 @@ async function parseSuite(
       budget,
       reportFlaky,
       annotateFlaky,
-      timeSigns
+      timeDecimalSeparator
     )
 
     if (childSuiteResult) {
@@ -1041,10 +1043,11 @@ function lastFailedAttempt(testcase: any): TestCaseIssue | null {
   return {_attributes: rerun._attributes, _text: rerun._text ?? rerun.stackTrace?._text}
 }
 
-/** The time of a test case in seconds, 0 if there is none or it is no number. Read with the signs of `time_locale` */
-export function parseTime(time: string | undefined, {group, decimal}: NumberSigns): number {
+/** The time of a test case in seconds, 0 if there is none or it is no number. The other sign only groups digits */
+export function parseTime(time: string | undefined, decimalSeparator: DecimalSeparator): number {
   if (!time) return 0
-  return parseFloat(time.replaceAll(group, '').replace(decimal, '.')) || 0
+  const group = decimalSeparator === ',' ? '.' : ','
+  return parseFloat(time.replaceAll(group, '').replace(decimalSeparator, '.')) || 0
 }
 
 async function parseTestCases(
@@ -1067,7 +1070,7 @@ async function parseTestCases(
   includeSkipped = false,
   reportFlaky = false,
   annotateFlaky = false,
-  timeSigns = ENGLISH_SIGNS
+  timeDecimalSeparator: DecimalSeparator = '.'
 ): Promise<TestCasesResult> {
   const toIssueArray = (value: any): TestCaseIssue[] => {
     if (!value) return []
@@ -1141,7 +1144,7 @@ async function parseTestCases(
     totalCount++
 
     // fish the time-taken out of the test case attributes, if present
-    const testTime = parseTime(testcase._attributes.time, timeSigns)
+    const testTime = parseTime(testcase._attributes.time, timeDecimalSeparator)
     time += testTime
 
     const failureIssues = toIssueArray(testcase.failure)
@@ -1272,7 +1275,7 @@ export async function parseTestReports(
   maxTestCases = -1,
   reportFlaky = false,
   annotateFlaky = false,
-  timeSigns = ENGLISH_SIGNS
+  timeDecimalSeparator: DecimalSeparator = '.'
 ): Promise<TestResult> {
   core.debug(`Process test report for: ${reportPaths} (${checkName})`)
   const files = await glob(reportPaths, {follow: followSymlink, ignore: excludeReportPaths})
@@ -1317,7 +1320,7 @@ export async function parseTestReports(
       budget,
       reportFlaky,
       annotateFlaky,
-      timeSigns
+      timeDecimalSeparator
     )
 
     if (!testResult) continue
