@@ -2,7 +2,7 @@ import * as core from '@actions/core'
 import * as github from '@actions/github'
 import {annotateTestResult, attachComment, attachSummary, CheckInfo, findRunningJobCheckRunId} from './annotator.js'
 import {addToModuleResults, parseTestReports, TestResult, ungroupTestResult} from './testParser.js'
-import {buildTable, readTransformers, retrieve, splitList} from './utils.js'
+import {buildTable, numberSigns, readTransformers, retrieve, splitList} from './utils.js'
 import {GitHub} from '@actions/github/lib/utils'
 import {buildSummaryTables} from './table.js'
 
@@ -84,6 +84,14 @@ export async function run(): Promise<void> {
     const truncateStackTraces = core.getBooleanInput('truncate_stack_traces')
     const resolveIgnoreClassname = core.getBooleanInput('resolve_ignore_classname')
     const annotateFlaky = core.getBooleanInput('annotate_flaky')
+    const timeLocale = core.getInput('time_locale') || 'en'
+    let timeSigns
+    try {
+      timeSigns = numberSigns(timeLocale)
+    } catch (error) {
+      core.setFailed(`❌ Invalid 'time_locale': '${timeLocale}' is not a supported locale (${error})`)
+      return
+    }
 
     if (excludeSources.length === 0) {
       excludeSources = ['/build/', '/__pycache__/']
@@ -136,7 +144,8 @@ export async function run(): Promise<void> {
         excludeReportPaths,
         maxTestCases,
         flakySummary,
-        annotateFlaky
+        annotateFlaky,
+        timeSigns
       )
       mergedResult.totalCount += testResult.totalCount
       mergedResult.skipped += testResult.skipped

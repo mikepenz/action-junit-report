@@ -1,9 +1,29 @@
-import {buildTable, escapeHtml, readTransformers, splitList, truncate, truncateBytes} from '../src/utils.js'
+import {
+  buildTable,
+  ENGLISH_SIGNS,
+  escapeHtml,
+  numberSigns,
+  readTransformers,
+  splitList,
+  truncate,
+  truncateBytes
+} from '../src/utils.js'
 import {describe, expect, it} from 'vitest'
 
 /**
  *   Copyright 2024 Mike Penz
  */
+
+describe('numberSigns', () => {
+  it('should return the grouping and decimal signs of a locale', async () => {
+    expect(numberSigns('en')).toStrictEqual(ENGLISH_SIGNS)
+    expect(numberSigns('de')).toStrictEqual({group: '.', decimal: ','})
+  })
+
+  it.each(['english', 'de_DE'])('should throw on the unknown locale %s', async locale => {
+    expect(() => numberSigns(locale)).toThrow()
+  })
+})
 
 describe('splitList', () => {
   it('should split comma separated values', async () => {

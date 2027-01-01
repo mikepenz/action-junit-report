@@ -20,19 +20,24 @@ const DEFAULT_INPUTS: Record<string, string> = {
 
 const REPORTS = 'test_results/exclude_report_paths/**/build/test-results/**/TEST-*.xml'
 
-/** runs the action (the module starts `run()` on import) with the given inputs and returns the `total` and `failed` outputs */
-async function runAction(inputs: Record<string, string>) {
+/** starts the action (the module starts `run()` on import) with the given inputs, without waiting for it */
+async function startAction(inputs: Record<string, string>) {
   for (const [name, value] of Object.entries({...DEFAULT_INPUTS, ...inputs})) {
     process.env[`INPUT_${name.replace(/ /g, '_').toUpperCase()}`] = value
   }
   vi.resetModules()
   await import('../src/main.js')
+}
+
+/** runs the action with the given inputs and returns the `total`, `failed` and `time` outputs */
+async function runAction(inputs: Record<string, string>) {
+  await startAction(inputs)
   // `run()` is not awaited, parsing the reports can take longer than the default 1s of `waitFor` while other test files run in parallel
   await vi.waitFor(() => expect(outputs.setOutput).toHaveBeenCalledWith('flaky_summary', expect.anything()), {
     timeout: 20000
   })
   const output = (name: string) => outputs.setOutput.mock.calls.find(([key]) => key === name)?.[1]
-  return {total: output('total'), failed: output('failed')}
+  return {total: output('total'), failed: output('failed'), time: output('time')}
 }
 
 describe('main', () => {
@@ -44,6 +49,22 @@ describe('main', () => {
     for (const key of Object.keys(process.env)) {
       if (key.startsWith('INPUT_')) delete process.env[key]
     }
+  })
+
+  it('should read test times as English by default', async () => {
+    const {time} = await runAction({report_paths: 'test_results/maven_surefire_long/*.xml'})
+    expect(time).toBeCloseTo(1234.754, 3)
+  })
+
+  it('should read test times, also of nested suites, in the time_locale', async () => {
+    const {time} = await runAction({report_paths: 'test_results/time_locale/de.xml', time_locale: 'de'})
+    expect(time).toBe(1234.5)
+  })
+
+  it('should fail on an unknown time_locale', async () => {
+    await startAction({report_paths: REPORTS, time_locale: 'english'})
+    await vi.waitFor(() => expect(outputs.setFailed).toHaveBeenCalledWith(expect.stringContaining('time_locale')))
+    expect(outputs.setOutput).not.toHaveBeenCalled()
   })
 
   it('should report all files without exclude_report_paths', async () => {

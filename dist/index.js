@@ -56879,6 +56879,18 @@ function splitList(items) {
         .map(item => item.trim())
         .filter(item => item !== '');
 }
+const ENGLISH_SIGNS = { group: ',', decimal: '.' };
+/** The grouping and decimal signs of a locale. Throws if the locale is unknown */
+function numberSigns(locale) {
+    // `Intl` would silently use the locale of the runner for an unknown one, like `english`
+    if (Intl.NumberFormat.supportedLocalesOf(locale).length === 0) {
+        throw new Error(`Unknown locale: ${locale}`);
+    }
+    // large enough to be grouped in every locale
+    const parts = new Intl.NumberFormat(locale).formatToParts(1234567.8);
+    const sign = (type) => parts.find(part => part.type === type)?.value ?? '';
+    return { group: sign('group'), decimal: sign('decimal') };
+}
 /**
  * Reads in the configuration from the JSON file
  */
@@ -65687,7 +65699,7 @@ function parseXml(data) {
  * https://github.com/mikepenz/action-junit-report/
  */
 async function parseFile(file, suiteRegex = '', // no-op
-includePassed = false, annotateNotice = false, checkRetries = false, excludeSources = ['/build/', '/__pycache__/', '/node_modules/'], checkTitleTemplate = undefined, breadCrumbDelimiter = '/', testFilesPrefix = '', transformer = [], followSymlink = false, annotationsLimit = -1, truncateStackTraces = true, failOnParseError = false, globalAnnotations = [], resolveIgnoreClassname = false, includeSkipped = false, budget = { remaining: -1, truncated: false }, reportFlaky = false, annotateFlaky = false) {
+includePassed = false, annotateNotice = false, checkRetries = false, excludeSources = ['/build/', '/__pycache__/', '/node_modules/'], checkTitleTemplate = undefined, breadCrumbDelimiter = '/', testFilesPrefix = '', transformer = [], followSymlink = false, annotationsLimit = -1, truncateStackTraces = true, failOnParseError = false, globalAnnotations = [], resolveIgnoreClassname = false, includeSkipped = false, budget = { remaining: -1, truncated: false }, reportFlaky = false, annotateFlaky = false, timeSigns = ENGLISH_SIGNS) {
     core_debug(`Parsing file ${file}`);
     if (!followSymlink && __WEBPACK_EXTERNAL_MODULE_fs_lstatSync__(file).isSymbolicLink()) {
         warning(`⚠️ Skipping symbolic link report file (${file}). Enable 'follow_symlink' to parse it.`);
@@ -65724,7 +65736,7 @@ includePassed = false, annotateNotice = false, checkRetries = false, excludeSour
         return undefined;
     }
     const testResult = await parseSuite(testsuite, suiteRegex, // no-op
-    '', breadCrumbDelimiter, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, testFilesPrefix, transformer, followSymlink, annotationsLimit, truncateStackTraces, globalAnnotations, resolveIgnoreClassname, includeSkipped, budget, reportFlaky, annotateFlaky);
+    '', breadCrumbDelimiter, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, testFilesPrefix, transformer, followSymlink, annotationsLimit, truncateStackTraces, globalAnnotations, resolveIgnoreClassname, includeSkipped, budget, reportFlaky, annotateFlaky, timeSigns);
     if (testResult !== undefined) {
         if (!testResult.name) {
             testResult.name = __WEBPACK_EXTERNAL_MODULE_path_basename__(file);
@@ -65814,7 +65826,7 @@ const TITLE_PLACEHOLDER_REGEX = new RegExp(`{{(${TITLE_PLACEHOLDERS.join('|')})}
 async function parseSuite(
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 suite, suiteRegex, // no-op
-breadCrumb, breadCrumbDelimiter = '/', includePassed = false, annotateNotice = false, checkRetries = false, excludeSources, checkTitleTemplate = undefined, testFilesPrefix = '', transformer, followSymlink, annotationsLimit, truncateStackTraces, globalAnnotations, resolveIgnoreClassname = false, includeSkipped = false, budget = { remaining: -1, truncated: false }, reportFlaky = false, annotateFlaky = false) {
+breadCrumb, breadCrumbDelimiter = '/', includePassed = false, annotateNotice = false, checkRetries = false, excludeSources, checkTitleTemplate = undefined, testFilesPrefix = '', transformer, followSymlink, annotationsLimit, truncateStackTraces, globalAnnotations, resolveIgnoreClassname = false, includeSkipped = false, budget = { remaining: -1, truncated: false }, reportFlaky = false, annotateFlaky = false, timeSigns = ENGLISH_SIGNS) {
     if (!suite) {
         // not a valid suite, return fast
         return undefined;
@@ -65844,7 +65856,7 @@ breadCrumb, breadCrumbDelimiter = '/', includePassed = false, annotateNotice = f
         const suiteFile = suite._attributes !== undefined ? suite._attributes.file : null;
         const suiteLine = suite._attributes !== undefined ? suite._attributes.line : null;
         const limit = annotationsLimit >= 0 ? annotationsLimit - limitCount(globalAnnotations, includePassed) : annotationsLimit;
-        const parsedTestCases = await parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testcases, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, testFilesPrefix, transformer, followSymlink, truncateStackTraces, limit, resolveIgnoreClassname, includeSkipped, reportFlaky, annotateFlaky);
+        const parsedTestCases = await parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testcases, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, testFilesPrefix, transformer, followSymlink, truncateStackTraces, limit, resolveIgnoreClassname, includeSkipped, reportFlaky, annotateFlaky, timeSigns);
         // expand global annotations array
         totalCount += parsedTestCases.totalCount;
         skippedCount += parsedTestCases.skippedCount;
@@ -65867,7 +65879,7 @@ breadCrumb, breadCrumbDelimiter = '/', includePassed = false, annotateNotice = f
     const childSuiteResults = [];
     const childBreadCrumb = suiteName ? `${breadCrumb}${suiteName}${breadCrumbDelimiter}` : breadCrumb;
     for (const childSuite of childTestSuites) {
-        const childSuiteResult = await parseSuite(childSuite, suiteRegex, childBreadCrumb, breadCrumbDelimiter, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, testFilesPrefix, transformer, followSymlink, annotationsLimit, truncateStackTraces, globalAnnotations, resolveIgnoreClassname, includeSkipped, budget, reportFlaky, annotateFlaky);
+        const childSuiteResult = await parseSuite(childSuite, suiteRegex, childBreadCrumb, breadCrumbDelimiter, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, testFilesPrefix, transformer, followSymlink, annotationsLimit, truncateStackTraces, globalAnnotations, resolveIgnoreClassname, includeSkipped, budget, reportFlaky, annotateFlaky, timeSigns);
         if (childSuiteResult) {
             childSuiteResults.push(childSuiteResult);
             totalCount += childSuiteResult.totalCount;
@@ -66049,18 +66061,13 @@ function lastFailedAttempt(testcase) {
         return null;
     return { _attributes: rerun._attributes, _text: rerun._text ?? rerun.stackTrace?._text };
 }
-/** A time with thousands separators, like `1,234.5`. Without the fraction, the comma could be a decimal one (`1,234`) */
-const GROUPED_TIME = /^[1-9]\d{0,2}(?:,\d{3})+\.\d+$/;
-/**
- * The time of a test case in seconds, 0 if there is none. Maven Surefire up to 3.1.0 writes thousands separators, which
- * `parseFloat` stops at.
- */
-function parseTime(time) {
+/** The time of a test case in seconds, 0 if there is none or it is no number. Read with the signs of `time_locale` */
+function parseTime(time, { group, decimal }) {
     if (!time)
         return 0;
-    return parseFloat(GROUPED_TIME.test(time) ? time.replaceAll(',', '') : time);
+    return parseFloat(time.replaceAll(group, '').replace(decimal, '.')) || 0;
 }
-async function parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testcases, includePassed = false, annotateNotice = false, checkRetries = false, excludeSources, checkTitleTemplate = undefined, testFilesPrefix = '', transformer, followSymlink, truncateStackTraces, limit = -1, resolveIgnoreClassname = false, includeSkipped = false, reportFlaky = false, annotateFlaky = false) {
+async function parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testcases, includePassed = false, annotateNotice = false, checkRetries = false, excludeSources, checkTitleTemplate = undefined, testFilesPrefix = '', transformer, followSymlink, truncateStackTraces, limit = -1, resolveIgnoreClassname = false, includeSkipped = false, reportFlaky = false, annotateFlaky = false, timeSigns = ENGLISH_SIGNS) {
     const toIssueArray = (value) => {
         if (!value)
             return [];
@@ -66128,7 +66135,7 @@ async function parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testc
     for (const testcase of testcases) {
         totalCount++;
         // fish the time-taken out of the test case attributes, if present
-        const testTime = parseTime(testcase._attributes.time);
+        const testTime = parseTime(testcase._attributes.time, timeSigns);
         time += testTime;
         const failureIssues = toIssueArray(testcase.failure);
         const errorIssues = toIssueArray(testcase.error);
@@ -66198,7 +66205,7 @@ async function parseTestCases(suiteName, suiteFile, suiteLine, breadCrumb, testc
  * https://github.com/mikepenz/action-junit-report/
  */
 async function parseTestReports(checkName, summary, reportPaths, suiteRegex, // no-op
-includePassed = false, annotateNotice = false, checkRetries = false, excludeSources, checkTitleTemplate = undefined, breadCrumbDelimiter, testFilesPrefix = '', transformer = [], followSymlink = false, annotationsLimit = -1, truncateStackTraces = true, failOnParseError = false, resolveIgnoreClassname = false, includeSkipped = false, excludeReportPaths = [], maxTestCases = -1, reportFlaky = false, annotateFlaky = false) {
+includePassed = false, annotateNotice = false, checkRetries = false, excludeSources, checkTitleTemplate = undefined, breadCrumbDelimiter, testFilesPrefix = '', transformer = [], followSymlink = false, annotationsLimit = -1, truncateStackTraces = true, failOnParseError = false, resolveIgnoreClassname = false, includeSkipped = false, excludeReportPaths = [], maxTestCases = -1, reportFlaky = false, annotateFlaky = false, timeSigns = ENGLISH_SIGNS) {
     core_debug(`Process test report for: ${reportPaths} (${checkName})`);
     const files = await glob(reportPaths, { follow: followSymlink, ignore: excludeReportPaths });
     const globalAnnotations = [];
@@ -66220,7 +66227,7 @@ includePassed = false, annotateNotice = false, checkRetries = false, excludeSour
             continue;
         }
         core_debug(`Parsing report file: ${file}`);
-        const testResult = await parseFile(file, suiteRegex, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, breadCrumbDelimiter, testFilesPrefix, transformer, followSymlink, annotationsLimit, truncateStackTraces, failOnParseError, globalAnnotations, resolveIgnoreClassname, includeSkipped, budget, reportFlaky, annotateFlaky);
+        const testResult = await parseFile(file, suiteRegex, includePassed, annotateNotice, checkRetries, excludeSources, checkTitleTemplate, breadCrumbDelimiter, testFilesPrefix, transformer, followSymlink, annotationsLimit, truncateStackTraces, failOnParseError, globalAnnotations, resolveIgnoreClassname, includeSkipped, budget, reportFlaky, annotateFlaky, timeSigns);
         if (!testResult)
             continue;
         const { totalCount: c, skippedCount: s, failedCount: f, passedCount: p, retriedCount: r, flakyCount: fl, time: t } = testResult;
@@ -66651,6 +66658,15 @@ async function run() {
         const truncateStackTraces = getBooleanInput('truncate_stack_traces');
         const resolveIgnoreClassname = getBooleanInput('resolve_ignore_classname');
         const annotateFlaky = getBooleanInput('annotate_flaky');
+        const timeLocale = getInput('time_locale') || 'en';
+        let timeSigns;
+        try {
+            timeSigns = numberSigns(timeLocale);
+        }
+        catch (error) {
+            setFailed(`❌ Invalid 'time_locale': '${timeLocale}' is not a supported locale (${error})`);
+            return;
+        }
         if (excludeSources.length === 0) {
             excludeSources = ['/build/', '/__pycache__/'];
         }
@@ -66676,7 +66692,7 @@ async function run() {
         info(`Preparing ${reportsCount} report as configured.`);
         for (let i = 0; i < reportsCount; i++) {
             const testResult = await parseTestReports(retrieve('checkName', checkName, i, reportsCount), retrieve('summary', summary, i, reportsCount), retrieve('reportPaths', reportPaths, i, reportsCount), retrieve('suiteRegex', suiteRegex, i, reportsCount), includePassed, annotateNotice, checkRetries, excludeSources, retrieve('checkTitleTemplate', checkTitleTemplate, i, reportsCount), breadCrumbDelimiter, retrieve('testFilesPrefix', testFilesPrefix, i, reportsCount), transformers, followSymlink, annotationsLimit, truncateStackTraces, failOnParseError, resolveIgnoreClassname, includeSkipped && detailedSummary, // skipped tests are only listed in the detailed summary
-            excludeReportPaths, maxTestCases, flakySummary, annotateFlaky);
+            excludeReportPaths, maxTestCases, flakySummary, annotateFlaky, timeSigns);
             mergedResult.totalCount += testResult.totalCount;
             mergedResult.skipped += testResult.skipped;
             mergedResult.failed += testResult.failed;

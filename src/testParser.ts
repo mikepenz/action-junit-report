@@ -3,7 +3,7 @@ import {Glob, glob} from 'glob/raw'
 import * as fs from 'fs'
 import * as parser from 'xml-js'
 import * as pathHelper from 'path'
-import {applyTransformer, removePrefix} from './utils.js'
+import {applyTransformer, ENGLISH_SIGNS, NumberSigns, removePrefix} from './utils.js'
 
 export interface ActualTestResult {
   name: string
@@ -523,7 +523,8 @@ export async function parseFile(
   includeSkipped = false,
   budget: ParseBudget = {remaining: -1, truncated: false},
   reportFlaky = false,
-  annotateFlaky = false
+  annotateFlaky = false,
+  timeSigns = ENGLISH_SIGNS
 ): Promise<ActualTestResult | undefined> {
   core.debug(`Parsing file ${file}`)
 
@@ -582,7 +583,8 @@ export async function parseFile(
     includeSkipped,
     budget,
     reportFlaky,
-    annotateFlaky
+    annotateFlaky,
+    timeSigns
   )
 
   if (testResult !== undefined) {
@@ -704,7 +706,8 @@ async function parseSuite(
   includeSkipped = false,
   budget: ParseBudget = {remaining: -1, truncated: false},
   reportFlaky = false,
-  annotateFlaky = false
+  annotateFlaky = false,
+  timeSigns = ENGLISH_SIGNS
 ): Promise<ActualTestResult | undefined> {
   if (!suite) {
     // not a valid suite, return fast
@@ -758,7 +761,8 @@ async function parseSuite(
       resolveIgnoreClassname,
       includeSkipped,
       reportFlaky,
-      annotateFlaky
+      annotateFlaky,
+      timeSigns
     )
 
     // expand global annotations array
@@ -805,7 +809,8 @@ async function parseSuite(
       includeSkipped,
       budget,
       reportFlaky,
-      annotateFlaky
+      annotateFlaky,
+      timeSigns
     )
 
     if (childSuiteResult) {
@@ -1036,16 +1041,10 @@ function lastFailedAttempt(testcase: any): TestCaseIssue | null {
   return {_attributes: rerun._attributes, _text: rerun._text ?? rerun.stackTrace?._text}
 }
 
-/** A time with thousands separators, like `1,234.5`. Without the fraction, the comma could be a decimal one (`1,234`) */
-const GROUPED_TIME = /^[1-9]\d{0,2}(?:,\d{3})+\.\d+$/
-
-/**
- * The time of a test case in seconds, 0 if there is none. Maven Surefire up to 3.1.0 writes thousands separators, which
- * `parseFloat` stops at.
- */
-function parseTime(time: string | undefined): number {
+/** The time of a test case in seconds, 0 if there is none or it is no number. Read with the signs of `time_locale` */
+export function parseTime(time: string | undefined, {group, decimal}: NumberSigns): number {
   if (!time) return 0
-  return parseFloat(GROUPED_TIME.test(time) ? time.replaceAll(',', '') : time)
+  return parseFloat(time.replaceAll(group, '').replace(decimal, '.')) || 0
 }
 
 async function parseTestCases(
@@ -1067,7 +1066,8 @@ async function parseTestCases(
   resolveIgnoreClassname = false,
   includeSkipped = false,
   reportFlaky = false,
-  annotateFlaky = false
+  annotateFlaky = false,
+  timeSigns = ENGLISH_SIGNS
 ): Promise<TestCasesResult> {
   const toIssueArray = (value: any): TestCaseIssue[] => {
     if (!value) return []
@@ -1141,7 +1141,7 @@ async function parseTestCases(
     totalCount++
 
     // fish the time-taken out of the test case attributes, if present
-    const testTime = parseTime(testcase._attributes.time)
+    const testTime = parseTime(testcase._attributes.time, timeSigns)
     time += testTime
 
     const failureIssues = toIssueArray(testcase.failure)
@@ -1271,7 +1271,8 @@ export async function parseTestReports(
   excludeReportPaths: string[] = [],
   maxTestCases = -1,
   reportFlaky = false,
-  annotateFlaky = false
+  annotateFlaky = false,
+  timeSigns = ENGLISH_SIGNS
 ): Promise<TestResult> {
   core.debug(`Process test report for: ${reportPaths} (${checkName})`)
   const files = await glob(reportPaths, {follow: followSymlink, ignore: excludeReportPaths})
@@ -1315,7 +1316,8 @@ export async function parseTestReports(
       includeSkipped,
       budget,
       reportFlaky,
-      annotateFlaky
+      annotateFlaky,
+      timeSigns
     )
 
     if (!testResult) continue
