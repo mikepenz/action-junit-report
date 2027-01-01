@@ -1,6 +1,6 @@
 import './sourcemap-register.cjs';import { createRequire as __WEBPACK_EXTERNAL_createRequire } from "module";
 const __WEBPACK_EXTERNAL_createRequire_require = __WEBPACK_EXTERNAL_createRequire(import.meta.url);
-import { EOL as __WEBPACK_EXTERNAL_MODULE_os_EOL__, default as __WEBPACK_EXTERNAL_MODULE_os_default__ } from "os";
+import { EOL as __WEBPACK_EXTERNAL_MODULE_os_EOL__, default as __WEBPACK_EXTERNAL_MODULE_os_default__, tmpdir as __WEBPACK_EXTERNAL_MODULE_os_tmpdir__ } from "os";
 import { randomUUID as __WEBPACK_EXTERNAL_MODULE_crypto_randomUUID__ } from "crypto";
 import { appendFileSync as __WEBPACK_EXTERNAL_MODULE_fs_appendFileSync__, constants as __WEBPACK_EXTERNAL_MODULE_fs_constants__, existsSync as __WEBPACK_EXTERNAL_MODULE_fs_existsSync__, lstatSync as __WEBPACK_EXTERNAL_MODULE_fs_lstatSync__, promises as __WEBPACK_EXTERNAL_MODULE_fs_promises__, readFileSync as __WEBPACK_EXTERNAL_MODULE_fs_readFileSync__, readdir as __WEBPACK_EXTERNAL_MODULE_fs_readdir__, readdirSync as __WEBPACK_EXTERNAL_MODULE_fs_readdirSync__, readlinkSync as __WEBPACK_EXTERNAL_MODULE_fs_readlinkSync__, realpathSync as __WEBPACK_EXTERNAL_MODULE_fs_realpathSync__ } from "fs";
 import { basename as __WEBPACK_EXTERNAL_MODULE_path_basename__, delimiter as __WEBPACK_EXTERNAL_MODULE_path_delimiter__, dirname as __WEBPACK_EXTERNAL_MODULE_path_dirname__, extname as __WEBPACK_EXTERNAL_MODULE_path_extname__, isAbsolute as __WEBPACK_EXTERNAL_MODULE_path_isAbsolute__, join as __WEBPACK_EXTERNAL_MODULE_path_join__, relative as __WEBPACK_EXTERNAL_MODULE_path_relative__, resolve as __WEBPACK_EXTERNAL_MODULE_path_resolve__, sep as __WEBPACK_EXTERNAL_MODULE_path_sep__ } from "path";
@@ -8,13 +8,14 @@ import "http";
 import "https";
 import "string_decoder";
 import { EventEmitter as __WEBPACK_EXTERNAL_MODULE_events_EventEmitter__ } from "events";
-import { spawn as __WEBPACK_EXTERNAL_MODULE_child_process_spawn__ } from "child_process";
+import { execFile as __WEBPACK_EXTERNAL_MODULE_child_process_execFile__, spawn as __WEBPACK_EXTERNAL_MODULE_child_process_spawn__ } from "child_process";
 import "assert";
 import { setTimeout as __WEBPACK_EXTERNAL_MODULE_timers_setTimeout__ } from "timers";
 import { fileURLToPath as __WEBPACK_EXTERNAL_MODULE_node_url_da953c0c_fileURLToPath__ } from "node:url";
 import { posix as __WEBPACK_EXTERNAL_MODULE_node_path_02319fef_posix__, win32 as __WEBPACK_EXTERNAL_MODULE_node_path_02319fef_win32__ } from "node:path";
 import * as __WEBPACK_EXTERNAL_MODULE_node_fs_75ed2103__ from "node:fs";
 import { lstat as __WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43_lstat__, readdir as __WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43_readdir__, readlink as __WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43_readlink__, realpath as __WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43_realpath__ } from "node:fs/promises";
+import { promisify as __WEBPACK_EXTERNAL_MODULE_util_promisify__ } from "util";
 /******/ var __webpack_modules__ = ({
 
 /***/ 9659
@@ -65328,7 +65329,58 @@ glob.glob = glob;
 //# sourceMappingURL=index.js.map
 // EXTERNAL MODULE: ./node_modules/xml-js/lib/index.js
 var xml_js_lib = __nccwpck_require__(3675);
+;// external "util"
+
+;// ./lib/gitIgnore.js
+
+
+
+
+
+
+const execFileAsync = __WEBPACK_EXTERNAL_MODULE_util_promisify__(__WEBPACK_EXTERNAL_MODULE_child_process_execFile__);
+let emptyRepository;
+/** Runs git outside of the workspace, so no program is looked up in it */
+async function git(cwd, args, input = '') {
+    const env = { ...process.env };
+    delete env.GIT_DIR;
+    delete env.GIT_WORK_TREE;
+    const running = execFileAsync('git', args, { cwd, env, timeout: 10_000, maxBuffer: 16 * 1024 * 1024 });
+    running.child.stdin?.on('error', () => { }); // git can end before it read all of the input
+    running.child.stdin?.end(input);
+    return (await running).stdout;
+}
+async function createEmptyRepository() {
+    const directory = await __WEBPACK_EXTERNAL_MODULE_fs_promises__.mkdtemp(__WEBPACK_EXTERNAL_MODULE_path_join__(process.env.RUNNER_TEMP || __WEBPACK_EXTERNAL_MODULE_os_tmpdir__(), 'junit-ignore-'));
+    await git(directory, ['init', '-q', '--template=', directory]);
+    return directory;
+}
+/**
+ * The paths which the `.gitignore` files of the workspace cover, none of them if git can't tell.
+ *
+ * git is run with an empty repository of its own: the config of the workspace's `.git` can name commands to run, so it
+ * is never read. The workspace therefore doesn't have to be a repository, and a committed file counts as ignored too.
+ */
+async function findIgnored(workspace, paths) {
+    try {
+        emptyRepository ??= createEmptyRepository();
+        const directory = await emptyRepository;
+        const root = __WEBPACK_EXTERNAL_MODULE_path_resolve__(workspace);
+        const repository = ['-C', root, '--git-dir', __WEBPACK_EXTERNAL_MODULE_path_join__(directory, '.git'), '--work-tree', root];
+        const input = paths.map(path => `${path}\0`).join('');
+        const output = await git(directory, [...repository, 'check-ignore', '--no-index', '--stdin', '-z'], input);
+        return new Set(output.split('\0').filter(Boolean));
+    }
+    catch (error) {
+        // git ends with 1 if none of the paths is ignored
+        if (error.code !== 1)
+            core_debug(`Could not check for ignored files: ${error}`);
+        return new Set();
+    }
+}
+
 ;// ./lib/testParser.js
+
 
 
 
@@ -65482,13 +65534,6 @@ function safeParseInt(line) {
         return null;
     return parsed;
 }
-/**
- * Copyright 2020 ScaCap
- * https://github.com/ScaCap/action-surefire-report/blob/master/utils.js#L18
- *
- * Modification Copyright 2022 Mike Penz
- * https://github.com/mikepenz/action-junit-report/
- */
 const resolvePathCache = new Map();
 /**
  * The source name originates from the (untrusted) report, and is embedded into a glob pattern.
@@ -65562,22 +65607,24 @@ async function findSourceCandidates(workspacePath, sourceName, followSymlink) {
 /** Only the end of a longer output or classname is searched for paths, which bounds the time per failure */
 const MAX_HINT_LENGTH = 16_384;
 /**
- * Several files can share a name. Picks the one of which the failure output names the most trailing path segments. The
- * package of the classname decides between equals, and the first one wins if those are equal too.
+ * Several files can share a name. Picks the one of which the failure output names the most trailing path segments.
+ * Between equals, a file which is not ignored wins over an ignored one, then the package of the classname decides, and
+ * the first one wins if those are equal too.
  * Only paths are compared, source files are never read.
  */
-function closestCandidate(candidates, workspace, output, className) {
-    if (candidates.length === 1)
-        return candidates[0];
+function closestCandidate({ paths, ignored }, workspace, output, className) {
+    if (paths.length === 1)
+        return paths[0];
     // `/` around every path and for every delimiter, so a segment is only matched as a whole
     const toPath = (text) => `/${text.slice(-MAX_HINT_LENGTH)}/`.replace(/[\\/\s("'[\]),:]+/g, '/');
     const classPath = className.replace(/\$.*/, '').replace(/\.|::/g, '/');
     // an absolute path names the file below the workspace, not the folders of the checkout
     const trace = toPath(output).split(toPath(workspace)).join('/');
     // a compiled class is never the source of a failure
-    const sources = candidates.filter(candidate => !candidate.endsWith('.class'));
-    let best = sources[0] ?? candidates[0];
+    const sources = paths.filter(candidate => !candidate.endsWith('.class'));
+    let best = sources[0] ?? paths[0];
     let bestTraced = 0;
+    let bestKept = -1;
     let bestPackaged = 0;
     for (const candidate of sources) {
         const segments = toPath(candidate).split('/').slice(1, -1);
@@ -65591,11 +65638,13 @@ function closestCandidate(candidates, workspace, output, className) {
         let traced = named(trace);
         if (traced > 1 && traced === segments.length)
             traced += 0.5;
-        // what the output names counts first, the package only decides between equals
+        const kept = ignored.has(candidate) ? 0 : 1;
         const packaged = named(toPath(classPath + __WEBPACK_EXTERNAL_MODULE_path_extname__(candidate)));
-        if (traced > bestTraced || (traced === bestTraced && packaged > bestPackaged)) {
+        // what the output names counts first, the package only decides between equals
+        if ((traced - bestTraced || kept - bestKept || packaged - bestPackaged) > 0) {
             best = candidate;
             bestTraced = traced;
+            bestKept = kept;
             bestPackaged = packaged;
         }
     }
@@ -65614,7 +65663,10 @@ async function resolvePath(workspace, transformedFileName, excludeSources, follo
     const fileName = removePrefix(transformedFileName, workspace);
     let candidates = resolvePathCache.get(fileName);
     if (!candidates) {
-        candidates = await findPaths(workspace, fileName, excludeSources, followSymlink);
+        const paths = await findPaths(workspace, fileName, excludeSources, followSymlink);
+        // only needed if there is something to choose from
+        const ignored = workspace && paths.length > 1 ? await findIgnored(workspace, paths) : new Set();
+        candidates = { paths, ignored };
         resolvePathCache.set(fileName, candidates);
     }
     return closestCandidate(candidates, workspace, hints.output ?? '', hints.className ?? '');

@@ -10,6 +10,7 @@ import {
   ungroupTestResult,
   parseTime
 } from '../src/testParser.js'
+import {execFileSync} from 'child_process'
 import {buildSummaryTables} from '../src/table.js'
 import {afterAll, describe, expect, it} from 'vitest'
 import * as fs from 'fs'
@@ -3090,6 +3091,59 @@ at features/${last}/Two.feature:278</failure></testcase></testsuite>`
       for (const output of [`at ${file}:12`, `at ${file}(12,3)`, `File "${file}", line 12`]) {
         expect(await resolvePath(workspace, 'Ext', [], false, {output})).toBe(file)
       }
+    }
+  })
+
+  it('picks an ignored file only if the output names it', async () => {
+    const workspace = createWorkspace({
+      '.gitignore': 'target/\n',
+      'src/test/kotlin/Ign.kt': '',
+      'target/test-classes/com/example/Ign.json': ''
+    })
+    const resolve = async (output: string): Promise<string> =>
+      resolvePath(workspace, 'Ign', [], false, {output, className: 'com.example.Ign'})
+
+    expect(await resolve('expected true')).toBe('src/test/kotlin/Ign.kt')
+    expect(await resolve('at target/test-classes/com/example/Ign.json:1')).toBe(
+      'target/test-classes/com/example/Ign.json'
+    )
+  })
+
+  it('reads nested `.gitignore` files, and still picks a file if all are ignored', async () => {
+    const workspace = createWorkspace({
+      'mod/.gitignore': 'out/\n',
+      'mod/out/x/y/Nest.py': '',
+      'src/Nest.py': '',
+      '.gitignore': 'gen/\n',
+      'gen/a/All.py': '',
+      'gen/b/All.py': ''
+    })
+    expect(await resolvePath(workspace, 'Nest', [], false, {className: 'x.y.Nest'})).toBe('src/Nest.py')
+    expect(await resolvePath(workspace, 'All', [], false, {className: 'b.All'})).toBe('gen/b/All.py')
+  })
+
+  it('never runs a command named by the git config of the workspace', async () => {
+    const workspace = createWorkspace({'.gitignore': 'target/\n', 'src/Cfg.py': '', 'target/a/Cfg.py': ''})
+    const marker = pathHelper.join(workspace, 'ran')
+    const hook = pathHelper.join(workspace, 'hook.sh')
+    fs.writeFileSync(hook, `#!/bin/sh\ntouch '${marker}'\n`, {mode: 0o755})
+    execFileSync('git', ['init', '-q', workspace])
+    for (const key of ['core.fsmonitor', 'core.sshCommand', 'pager.check-ignore']) {
+      execFileSync('git', ['-C', workspace, 'config', key, hook])
+    }
+
+    expect(await resolvePath(workspace, 'Cfg', [], false, {className: 'a.Cfg'})).toBe('src/Cfg.py')
+    expect(fs.existsSync(marker)).toBe(false)
+  })
+
+  it('ignores nothing if git is not available', async () => {
+    const workspace = createWorkspace({'.gitignore': 'target/\n', 'src/NoGit.py': '', 'target/a/NoGit.py': ''})
+    const path = process.env['PATH']
+    process.env['PATH'] = pathHelper.join(workspace, 'none')
+    try {
+      expect(await resolvePath(workspace, 'NoGit', [], false, {className: 'a.NoGit'})).toBe('target/a/NoGit.py')
+    } finally {
+      process.env['PATH'] = path
     }
   })
 
