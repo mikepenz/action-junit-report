@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Money" tests="3" failures="3">
+  <testcase classname="constructor" name="rejects a negative amount"><failure message="boom">boom</failure></testcase>
+  <testcase classname="toString" name="adds the currency"><failure message="boom">boom</failure></testcase>
+  <testcase classname="__proto__" name="is not copied"><failure message="boom">boom</failure></testcase>
+</testsuite>

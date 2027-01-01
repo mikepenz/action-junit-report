@@ -65486,7 +65486,7 @@ function safeParseInt(line) {
  * Modification Copyright 2022 Mike Penz
  * https://github.com/mikepenz/action-junit-report/
  */
-const resolvePathCache = {};
+const resolvePathCache = new Map();
 /**
  * The source name originates from the (untrusted) report, and is embedded into a glob pattern.
  * Reject anything that could escape the workspace.
@@ -65567,8 +65567,9 @@ async function findSourceCandidates(workspacePath, sourceName, followSymlink) {
  */
 async function resolvePath(workspace, transformedFileName, excludeSources, followSymlink = false) {
     const fileName = removePrefix(transformedFileName, workspace);
-    if (resolvePathCache[fileName]) {
-        return resolvePathCache[fileName];
+    const cachedPath = resolvePathCache.get(fileName);
+    if (cachedPath) {
+        return cachedPath;
     }
     let workspacePath;
     if (workspace.length === 0 || workspace.endsWith('/')) {
@@ -65583,7 +65584,7 @@ async function resolvePath(workspace, transformedFileName, excludeSources, follo
     const sourceName = normalizedFilename.replace(/^([^/.$]+)\$[^/.]*$/, '$1');
     if (!isSafeSourceName(sourceName)) {
         core_debug(`Refusing to resolve unsafe source name: ${JSON.stringify(sourceName)}`);
-        resolvePathCache[fileName] = normalizedFilename;
+        resolvePathCache.set(fileName, normalizedFilename);
         return normalizedFilename;
     }
     const results = await findSourceCandidates(workspacePath, sourceName, followSymlink);
@@ -65599,11 +65600,11 @@ async function resolvePath(workspace, transformedFileName, excludeSources, follo
             const searchPath = __WEBPACK_EXTERNAL_MODULE_path_resolve__(workspacePath || '.');
             const path = __WEBPACK_EXTERNAL_MODULE_path_relative__(searchPath, absolutePath);
             core_debug(`Resolved path: ${path}`);
-            resolvePathCache[fileName] = path;
+            resolvePathCache.set(fileName, path);
             return path;
         }
     }
-    resolvePathCache[fileName] = normalizedFilename;
+    resolvePathCache.set(fileName, normalizedFilename);
     return normalizedFilename;
 }
 // The references the parser resolves for sure. A report with an unknown one is malformed

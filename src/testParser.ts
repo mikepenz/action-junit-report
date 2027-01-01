@@ -250,7 +250,7 @@ function safeParseInt(line: string | null): number | null {
  * Modification Copyright 2022 Mike Penz
  * https://github.com/mikepenz/action-junit-report/
  */
-const resolvePathCache: {[key: string]: string} = {}
+const resolvePathCache = new Map<string, string>()
 
 /**
  * The source name originates from the (untrusted) report, and is embedded into a glob pattern.
@@ -351,8 +351,9 @@ export async function resolvePath(
   followSymlink = false
 ): Promise<string> {
   const fileName: string = removePrefix(transformedFileName, workspace)
-  if (resolvePathCache[fileName]) {
-    return resolvePathCache[fileName]
+  const cachedPath = resolvePathCache.get(fileName)
+  if (cachedPath) {
+    return cachedPath
   }
 
   let workspacePath: string
@@ -368,7 +369,7 @@ export async function resolvePath(
   const sourceName = normalizedFilename.replace(/^([^/.$]+)\$[^/.]*$/, '$1')
   if (!isSafeSourceName(sourceName)) {
     core.debug(`Refusing to resolve unsafe source name: ${JSON.stringify(sourceName)}`)
-    resolvePathCache[fileName] = normalizedFilename
+    resolvePathCache.set(fileName, normalizedFilename)
     return normalizedFilename
   }
   const results = await findSourceCandidates(workspacePath, sourceName, followSymlink)
@@ -385,11 +386,11 @@ export async function resolvePath(
       const searchPath = pathHelper.resolve(workspacePath || '.')
       const path = pathHelper.relative(searchPath, absolutePath)
       core.debug(`Resolved path: ${path}`)
-      resolvePathCache[fileName] = path
+      resolvePathCache.set(fileName, path)
       return path
     }
   }
-  resolvePathCache[fileName] = normalizedFilename
+  resolvePathCache.set(fileName, normalizedFilename)
   return normalizedFilename
 }
 
